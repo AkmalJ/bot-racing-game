@@ -1,0 +1,62 @@
+// car-sprite.js — one racing car, drawn properly: a soft shadow, four
+// tyres poking out of the arches, a liveried body with its stripe, a
+// dark cockpit with a pale windshield, a rear wing, and the driver's
+// number big on the nose. The player gets the gold YOU marker pinned
+// above the car, clear of the bodywork.
+
+import { liveryFor } from './liveries.js';
+import { rr, text } from '../look/panel.js';
+import { GOLD, INK, FONT_UI } from '../look/palette.js';
+
+export function drawCar(ctx, car, isPlayer) {
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  // Shadow first, unrotated, so it always falls the same way.
+  ctx.fillStyle = 'rgba(10,8,14,0.38)';
+  ctx.beginPath(); ctx.ellipse(3, 5, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.rotate(car.angle);
+  if (car.boost > 0) {
+    ctx.fillStyle = 'rgba(76,201,240,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(-17, -4); ctx.lineTo(-30 - Math.random() * 7, 0); ctx.lineTo(-17, 4);
+    ctx.closePath(); ctx.fill();
+  }
+  // Tyres.
+  ctx.fillStyle = '#17141c';
+  for (const [tx, ty] of [[-12, -12], [-12, 9], [9, -12], [9, 9]]) {
+    rr(ctx, tx, ty, 9, 4.6, 2); ctx.fill();
+  }
+  // Rear wing.
+  ctx.fillStyle = car.dark;
+  rr(ctx, -18, -11, 5.5, 22, 2); ctx.fill();
+  // Body and livery stripe.
+  ctx.fillStyle = car.dark;
+  rr(ctx, -16, -10.5, 33, 21, 7); ctx.fill();
+  ctx.fillStyle = car.color;
+  rr(ctx, -14.5, -9, 30, 18, 6); ctx.fill();
+  const liv = liveryFor(car.driverIndex);
+  ctx.fillStyle = liv.stripe;
+  if (liv.style === 'centre') ctx.fillRect(-14, -2.6, 29, 5.2);
+  else if (liv.style === 'twin') { ctx.fillRect(-14, -7.4, 29, 3.6); ctx.fillRect(-14, 3.8, 29, 3.6); }
+  else ctx.fillRect(-14, 4.6, 29, 4.4);
+  // Cockpit and windshield.
+  ctx.fillStyle = car.dark;
+  rr(ctx, -4, -6.4, 11, 12.8, 3.4); ctx.fill();
+  ctx.fillStyle = '#bfe9f7';
+  rr(ctx, 3.2, -5.2, 5.4, 10.4, 2); ctx.fill();
+  // Number disc on the nose.
+  ctx.fillStyle = '#f7ead2';
+  ctx.beginPath(); ctx.arc(11.5, 0, 5.6, 0, Math.PI * 2); ctx.fill();
+  text(ctx, String(car.driverIndex + 1), 11.5, 3.6, `800 9.5px ${FONT_UI}`, INK, 'center');
+  ctx.restore();
+  if (isPlayer) {
+    ctx.fillStyle = GOLD;
+    ctx.beginPath();
+    ctx.moveTo(car.x, car.y - 32);
+    ctx.lineTo(car.x - 7.5, car.y - 43);
+    ctx.lineTo(car.x + 7.5, car.y - 43);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    text(ctx, 'YOU', car.x, car.y - 47, `800 13.5px ${FONT_UI}`, GOLD, 'center');
+  }
+}

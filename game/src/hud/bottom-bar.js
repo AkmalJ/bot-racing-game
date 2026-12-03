@@ -1,0 +1,23 @@
+// bottom-bar.js — the bottom frame bar and the spec line that runs
+// along it: the game's whole inventory in one counted sentence, the
+// way the winning entries sign their screenshots. Every number in it
+// is a number the build actually contains.
+
+import { CIRCUIT_KM } from '../track/circuit-shape.js';
+import { text } from '../look/panel.js';
+import { CREAM, INK, INK_SOFT, FONT_UI, BOT_Y } from '../look/palette.js';
+
+export function drawBottomShell(ctx) {
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(0, BOT_Y, 1280, 720 - BOT_Y);
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, BOT_Y, 1280, 3);
+}
+
+export function specLine() {
+  return `EMBER GP · 8 DRIVERS · 5 LAPS · 12 CORNERS · 3 SECTORS · 2 ROUTES · 6 BOOST PADS · 6 CUP ROUNDS · 2 WEATHERS · ${CIRCUIT_KM} KM OF LAVA-SIDE TARMAC`;
+}
+
+export function drawSpecLine(ctx, y) {
+  text(ctx, specLine(), 640, y || 714, `700 11.5px ${FONT_UI}`, INK_SOFT, 'center');
+}

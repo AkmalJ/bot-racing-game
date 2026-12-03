@@ -1,0 +1,115 @@
+// render.js — the frame composer. The world is drawn by the look/ and
+// scene/ modules under a camera; the HUD is drawn by the hud/ modules
+// as fixed frame bars around it. Nothing floats over the road: top
+// bar, bottom bar, and on gameplay shots a timing rail at the right.
+
+import { drawSea } from './look/sea.js';
+import { drawIsland } from './look/island.js';
+import { drawAsphalt } from './look/asphalt.js';
+import { drawKerbs } from './look/kerbs.js';
+import { drawLavaRiver } from './look/lava-river.js';
+import { drawBridgeDeck } from './look/bridge-deck.js';
+import { drawStartLine, drawGates } from './look/start-line.js';
+import { drawBoostPads } from './look/pad-glow.js';
+import { drawGrandstand } from './look/crowd.js';
+import { drawPitBuildings } from './look/pit-buildings.js';
+import { drawCornerLabels } from './look/corner-labels.js';
+import { drawParticles } from './look/particles-draw.js';
+import { drawVolcano } from './scene/volcano.js';
+import { drawPalms } from './scene/palms.js';
+import { drawRocks } from './scene/rocks.js';
+import { drawAsh } from './scene/ashfall.js';
+import { drawDuskLight } from './scene/dusk-light.js';
+import { drawCar } from './cars/car-sprite.js';
+import { sceneRect, makeCamera, applyCamera, endCamera } from './feel/camera.js';
+import { drawTopBar } from './hud/top-bar.js';
+import { drawMasthead, drawResultsBar } from './hud/masthead.js';
+import { drawBottomShell, drawSpecLine } from './hud/bottom-bar.js';
+import { drawTeachingCards, buildLiveCards } from './hud/teaching-cards.js';
+import { drawTimingRail } from './hud/timing-rail.js';
+import { drawEventBanner } from './hud/event-banner.js';
+import { drawMessageFlash } from './hud/message-flash.js';
+import { drawTags, buildLiveTags } from './hud/action-tags.js';
+import { drawPressEnter } from './hud/press-enter.js';
+import { drawClassification, drawCupStandings } from './hud/results-table.js';
+import { text } from './look/panel.js';
+import { INK, INK_SOFT, FONT_UI } from './look/palette.js';
+import { pointsLine } from './cup/points-table.js';
+
+export const SCREEN_TITLE = 'title';
+export const SCREEN_RACE = 'race';
+export const SCREEN_RESULTS = 'results';
+export const ENTRY_TITLE = 'EMBER GP: the bridge is faster, the lava is not';
+
+/** The island and everything on it, under one camera. */
+export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
+  drawSea(ctx, cam.rect);
+  applyCamera(ctx, cam);
+  drawIsland(ctx);
+  drawLavaRiver(ctx, t);
+  drawVolcano(ctx, t);
+  drawAsphalt(ctx);
+  drawKerbs(ctx);
+  drawBridgeDeck(ctx, t);
+  drawStartLine(ctx);
+  drawGates(ctx, withLabels);
+  drawBoostPads(ctx, t);
+  drawGrandstand(ctx);
+  drawPitBuildings(ctx, withLabels);
+  drawPalms(ctx);
+  drawRocks(ctx);
+  if (withLabels) drawCornerLabels(ctx);
+  drawParticles(ctx, smoke);
+  const order = [...race.cars].sort((a, b) => a.y - b.y);
+  for (const car of order) drawCar(ctx, car, car === race.player);
+  if (race.weather && race.weather.kind === 'ashfall') drawAsh(ctx, race.ashParts, t);
+  endCamera(ctx);
+  drawDuskLight(ctx, cam);
+}
+
+export function drawTitleScreen(ctx, race, t) {
+  const rect = sceneRect(false);
+  const cam = makeCamera(rect, { mode: 'wide' });
+  drawWorld(ctx, race, t, null, cam, true);
+  drawMasthead(ctx);
+  drawBottomShell(ctx);
+  text(ctx, 'ARROWS / WASD — DRIVE', 16, 668, `800 13.5px ${FONT_UI}`, INK);
+  text(ctx, 'SPACE — HANDBRAKE DRIFT · PADS — BOOST', 16, 692, `600 12px ${FONT_UI}`, INK_SOFT);
+  drawPressEnter(ctx, 640, 658, 'PRESS ENTER TO RACE');
+  text(ctx, '8 DRIVERS ON THE GRID BELOW', 1264, 668, `800 13.5px ${FONT_UI}`, INK, 'right');
+  text(ctx, 'EVERY LAP CROSSES THE CHEQUERED FINISH LINE', 1264, 692, `600 12px ${FONT_UI}`, INK_SOFT, 'right');
+  drawSpecLine(ctx, 714);
+}
+
+export function drawRaceScreen(ctx, race, t, smoke, staged) {
+  const rail = !staged || staged.rail !== false;
+  const rect = sceneRect(rail);
+  const cam = makeCamera(rect, (staged && staged.cam) || { mode: 'wide' });
+  drawWorld(ctx, race, t, smoke, cam, false);
+  if (rail) drawTimingRail(ctx, race);
+  drawTopBar(ctx, race);
+  drawBottomShell(ctx);
+  if (staged && staged.banner) drawEventBanner(ctx, rect, staged.banner.title, staged.banner.sub);
+  else drawMessageFlash(ctx, rect, race);
+  drawTags(ctx, cam, (staged && staged.tags) || buildLiveTags(race));
+  drawTeachingCards(ctx, (staged && staged.cards) || buildLiveCards(race));
+  drawSpecLine(ctx, 714);
+}
+
+export function drawResultsScreen(ctx, race, rows, cupData) {
+  const rect = sceneRect(false);
+  const cam = makeCamera(rect, { mode: 'wide' });
+  drawWorld(ctx, race, 0, null, cam, false);
+  ctx.fillStyle = 'rgba(18,14,24,0.45)';
+  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+  drawResultsBar(ctx);
+  drawBottomShell(ctx);
+  const carsByName = Object.fromEntries(race.cars.map((c) => [c.name, c]));
+  drawClassification(ctx, rows, race.player, 56, 92, 660);
+  if (cupData) drawCupStandings(ctx, cupData.table, carsByName, race.player.name, cupData.racePoints, 748, 92, 476);
+  drawPressEnter(ctx, 386, 548, 'PRESS ENTER TO RACE AGAIN');
+  const winner = rows[0];
+  const playerRow = rows.find((r) => r.car === race.player);
+  text(ctx, `${winner.car.name} WINS THE EMBER GP · YOU FINISH P${playerRow.pos} · ${pointsLine()}`, 640, 672, `800 13px ${FONT_UI}`, INK, 'center');
+  drawSpecLine(ctx, 714);
+}
