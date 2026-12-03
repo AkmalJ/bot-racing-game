@@ -9,6 +9,7 @@ import { text, rr } from './panel.js';
 import { CREAM, FONT_UI } from './palette.js';
 import { tiltFor } from './paper.js';
 import { handRRPath } from './handcut.js';
+import { mainPath, pointAt } from '../track/circuit-shape.js';
 
 const BUNTING_COLOURS = ['#ef476f', '#ffd23f', '#4cc9f0', '#06d6a0', '#f77f00'];
 
@@ -52,11 +53,77 @@ const CREWS = [3, 2, 4, 2]; // silhouettes per box
 // ninth race car: no name, no number, no tower entry — the eight
 // drivers are all out on the straight, and this is the crew earning
 // their keep on the car that stays home. The lane here runs west
-// (path angle ≈ π at frac 0.845, lane centre lat 38 ≈ (665, 563));
-// every piece sits inside the lane band (lat 24–54), clear of the
-// racing surface south of the dashed line and of the box fronts.
+// (path angle ≈ π at frac 0.845, lane centre lat 38 ≈ (665, 563)).
+//
+// v14.2 — SEPARATION FROM THE ROAD. As first staged, the scene's
+// southern pieces (the loose wheel, the kneeling crew) sat a hair
+// north of the dashed line on grey (#615a55) nearly identical to
+// the road's (#5b5552), so the stopped car read as parked ON the
+// racing surface. Two staged-layer defences now keep it in the
+// lane: the whole scene is drawn through a small scale-and-lift
+// (0.82 about (665, 550), lifted 4 north) that pulls every piece
+// clear of the line, and a pit wall runs along the lane's road
+// edge under the boxes — cream with red blocks and a dark cut
+// edge, following the path at lat ≈ 24 — so lane and track read
+// as two surfaces with a wall between them, not one grey sheet.
 
 const STOP = { x: 665, y: 562 }; // the stopped car, lane centre
+
+/** A point on the path's lateral offset line, the way pit-lane.js
+ *  builds the lane band. */
+function latPoint(frac, lat) {
+  const p = pointAt(mainPath, frac * mainPath.length);
+  return [p.x + -p.dy * lat, p.y + p.dx * lat];
+}
+
+function strokeLat(ctx, lat, f0, f1) {
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i += 1) {
+    const [x, y] = latPoint(f0 + (f1 - f0) * (i / 40), lat);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+/** The pit wall along the lane's road-side edge (fracs 0.80–0.89,
+ *  in front of the boxes): a low paper wall — dark cut edge, cream
+ *  body, red blocks — sitting inside the lane band at lat ≈ 24,
+ *  north of the dashed boundary line, never over the road. Under
+ *  it, a warm wash tints the apron in front of the boxes so the
+ *  lane's working surface differs from the racing grey. */
+function drawPitWall(ctx) {
+  const F0 = 0.80;
+  const F1 = 0.89;
+  // The apron wash: a polygon over the lane band's north half.
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i += 1) {
+    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 52);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  for (let i = 40; i >= 0; i -= 1) {
+    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 26.8);
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(238,205,150,0.14)';
+  ctx.fill();
+  // The wall itself: dark under-piece, cream body, red blocks.
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#3a3230';
+  ctx.lineWidth = 5.6;
+  strokeLat(ctx, 24, F0, F1);
+  ctx.strokeStyle = '#efe6d0';
+  ctx.lineWidth = 4.2;
+  strokeLat(ctx, 24, F0, F1);
+  ctx.strokeStyle = '#c23b31';
+  ctx.lineWidth = 4.2;
+  ctx.setLineDash([13, 13]);
+  strokeLat(ctx, 24, F0, F1);
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255,252,240,0.55)';
+  ctx.lineWidth = 0.9;
+  strokeLat(ctx, 26.4, F0, F1);
+}
 
 /** One crew figure: paper head + cap over a suit-coloured body.
  *  `kneel` shortens the body and adds the bent leg tick. */
@@ -142,6 +209,16 @@ function stoppedCar(ctx) {
 
 export function drawPitStopScene(ctx) {
   const SUIT = '#f77f00';
+  // The separator first, untransformed, following the path: the
+  // pit wall and the apron wash (see drawPitWall).
+  drawPitWall(ctx);
+  // Then the scene itself, scaled 0.82 about (665, 550) and lifted
+  // 4 north, so its southernmost pieces (the loose wheel, the
+  // kneeling crew) end clear of the wall and the dashed line.
+  ctx.save();
+  ctx.translate(STOP.x, 546);
+  ctx.scale(0.82, 0.82);
+  ctx.translate(-STOP.x, -550);
   // Apron kit first: tyre stacks in front of boxes 1 and 3, the
   // toolbox, the fuel rig against box 2's front.
   tyreStack(ctx, 626, 557, 3);
@@ -203,6 +280,7 @@ export function drawPitStopScene(ctx) {
   ctx.beginPath(); ctx.ellipse(689, 553, 3.4, 5.8, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#57504e';
   ctx.beginPath(); ctx.ellipse(689, 553, 1.5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
 /** The four boxes' footprints, shared with the shadow pass. */
 export const PIT_BOXES = ROOFS.map((_, i) => ({ x: 600 + i * 58, y: 522, w: 50, h: 26 }));
