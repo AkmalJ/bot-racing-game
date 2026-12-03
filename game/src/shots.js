@@ -1,22 +1,28 @@
-// shots.js — the four staged screenshots. Each one places the real
-// field in a real race state (late laps, real gaps, worn tyres) and
-// names the system it shows: the camera, the banner, the in-scene
-// tags and the teaching cards are all computed from that state —
-// the bridge saving from the track geometry, the lost time from the
-// player's own sector book, the cup table from the points law.
+// shots.js — the four staged screenshots. Each one places the field
+// in a real race state and names the system it shows, and since the
+// volcano woke up each shot is a different beat of the one rule:
+// shot 1 the calm before (lava at lap-1 level, the rule on the
+// masthead), shot 2 the flood on lap 5, shot 3 the eruption on lap 4,
+// and shot 4 the finish of the canonical exhibition race — simulated
+// live by sim/exhibition-race.js, stops, eruption and all, so the
+// classification and its strategy story are the sim's own numbers.
 
+import { SIM_SUMMARY } from './sim-summary.js';
 import { mainPath, pointAt } from './track/circuit-shape.js';
-import { shortcutPath, bridgeSavingSeconds, BRIDGE_SAVES_METRES } from './track/lava-bridge.js';
+import { shortcutPath, BRIDGE_SAVES_METRES } from './track/lava-bridge.js';
 import { gapSeconds } from './race/position-tower.js';
 import { formatTime, formatGap } from './race/lap-timing.js';
-import { lossCard } from './race/lost-time.js';
 import { kmh } from './physics/drift-model.js';
-import { createWeather } from './physics/ash-grip.js';
-import { createAsh } from './scene/ashfall.js';
 import { seedDriftCloud } from './feel/drift-smoke.js';
 import { towTarget } from './feel/slipstream.js';
 import { createCup, addResult, standingsTable } from './cup/standings.js';
 import { pointsFor } from './cup/points-table.js';
+import {
+  deckHeatRate, bridgeSavingAtLevel, floodMetres,
+} from './sim/lava-rise.js';
+import { stageEruption, ROCK_COUNT, ROCK_TYRE_DAMAGE, TELEGRAPH_SECONDS } from './sim/eruption.js';
+import { runExhibitionRace } from './sim/exhibition-race.js';
+import { strategyStory } from './race/strategy-story.js';
 
 function placeOnPath(car, path, mainFrac, lateral) {
   let s;
@@ -41,98 +47,137 @@ function placeOnPath(car, path, mainFrac, lateral) {
   car.lastFrac = mainFrac;
 }
 
-function setCar(car, { lap, frac, path, lateral = 0, speed = 240, wear = 80, best = 68 }) {
+function setCar(car, { lap, frac, path, lateral = 0, speed = 240, wear = 80, best = 8, stops = 0, stopLap = null, cool = false }) {
   car.timing.lap = lap;
   car.timing.bestLap = best;
   car.timing.lastLap = best + 1.3;
   car.timing.lapStart = 0;
   car.speed = speed;
   car.tyres.wear = wear;
+  car.tyres.cool = cool;
+  car.stops = stops;
+  car.lastStopLap = stopLap;
   placeOnPath(car, path || mainPath, frac, lateral);
 }
 
 function baseRace(race, time) {
   race.time = time;
-  race.player.timing.bestLap = 66.42;
-  race.player.timing.lastLap = 67.85;
-}
-
-/** The player's sector book for shot 2: sector 2, which ends at the
- *  Ember Hairpin the player has just exited, is honestly 0.63 s off
- *  its best — the lost-time card reads this. */
-function seedSectorBook(race) {
-  const t = race.player.timing;
-  t.splits = [
-    { sector: 1, time: 21.30, lap: 3 },
-    { sector: 2, time: 22.07, lap: 3 },
-    { sector: 3, time: 23.02, lap: 3 },
-    { sector: 1, time: 21.12, lap: 4 },
-  ];
-  t.bestSector = [21.05, 21.44, 22.90];
-  t.sector = 2;
+  race.player.timing.bestLap = 7.92;
+  race.player.timing.lastLap = 8.31;
 }
 
 export function stageShot(n, race, smoke) {
   const byName = Object.fromEntries(race.cars.map((c) => [c.name, c]));
   if (n === 1) {
+    race.lava.level = 0;
     return { screen: 'title' };
   }
   if (n === 2) {
-    baseRace(race, 213.42);
-    seedSectorBook(race);
-    setCar(byName.VESK, { lap: 4, frac: 0.86, lateral: -12, speed: 262, wear: 71, best: 65.9 });
-    setCar(byName.TALO, { lap: 4, frac: 0.80, lateral: 14, speed: 255, wear: 66, best: 66.1 });
-    setCar(byName.MIRA, { lap: 4, frac: 0.63, lateral: -14, speed: 249, wear: 74, best: 66.8 });
-    setCar(race.player, { lap: 4, frac: 0.60, lateral: -8, speed: 268, wear: 62, best: 66.42 });
+    // LAP 5 — the flood. The lava is at its highest, Cinder Switch is
+    // under it, and the player (stopped lap 3, on COOL tyres) is
+    // chasing MIRA through the water for the last podium place.
+    baseRace(race, 44.62);
+    race.lava.level = 4;
+    race.eruption.phase = 'done';
+    race.eruption.firedLap = 4;
+    for (const rock of race.eruption.rocks) rock.landed = true;
+    const t = race.player.timing;
+    t.splits = [
+      { sector: 1, time: 3.42, lap: 4 },
+      { sector: 2, time: 3.61, lap: 4 },
+      { sector: 3, time: 3.55, lap: 4 },
+      { sector: 1, time: 3.41, lap: 5 },
+    ];
+    t.bestSector = [3.38, 3.49, 3.50];
+    t.sector = 2;
+    setCar(byName.VESK, { lap: 5, frac: 0.92, lateral: -12, speed: 262, wear: 86, best: 7.28, stops: 1, stopLap: 3, cool: true });
+    setCar(byName.TALO, { lap: 5, frac: 0.78, lateral: 14, speed: 255, wear: 62, best: 7.05 });
+    setCar(byName.MIRA, { lap: 5, frac: 0.690, lateral: -10, speed: 233, wear: 84, best: 7.40, stops: 1, stopLap: 3, cool: true });
+    setCar(race.player, { lap: 5, frac: 0.662, lateral: -6, speed: 268, wear: 74, best: 7.92, stops: 1, stopLap: 3, cool: true });
     race.player.drifting = true;
     race.player.exhaust = true;
     race.player.angle += 0.20;
     seedDriftCloud(smoke, race.player.x, race.player.y, race.player.angle);
-    setCar(byName.ORIN, { lap: 4, frac: 0.52, lateral: 16, speed: 244, wear: 77, best: 67.2 });
-    setCar(byName.JUNIPER, { lap: 4, frac: 0.45, lateral: -14, speed: 240, wear: 69, best: 67.6 });
-    setCar(byName.SOLA, { lap: 4, frac: 0.36, lateral: 10, speed: 236, wear: 81, best: 68.0 });
-    setCar(byName.BRAM, { lap: 4, frac: 0.28, lateral: -10, speed: 231, wear: 73, best: 68.4 });
+    setCar(byName.ORIN, { lap: 5, frac: 0.628, lateral: 16, speed: 244, wear: 93, best: 8.40, stops: 1, stopLap: 2, cool: true });
+    setCar(byName.JUNIPER, { lap: 5, frac: 0.55, lateral: -14, speed: 240, wear: 96, best: 8.18, stops: 1, stopLap: 4, cool: true });
+    setCar(byName.SOLA, { lap: 5, frac: 0.47, lateral: 10, speed: 236, wear: 92, best: 7.57, stops: 1, stopLap: 4, cool: true });
+    setCar(byName.BRAM, { lap: 5, frac: 0.39, lateral: -10, speed: 231, wear: 90, best: 8.03 });
+    race.player.timing.lastLap = 8.31;
     const player = race.player;
     const ahead = byName.MIRA;
     const gap = gapSeconds(ahead, player);
     const tow = towTarget(player, race.cars);
-    const towText = tow
-      ? `slipstream in ${Math.max(0, Math.round((tow.dist - 46) * 3.4))} m at ${kmh(player)} km/h`
-      : 'closing at full pace';
-    const lost = lossCard(player.timing);
+    const level = 4;
+    const saving = bridgeSavingAtLevel(245, level);
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: 1150, cy: 450, scale: 2.0, squash: 0.88 },
-      banner: { title: 'LAP 4/5 · EMBER HAIRPIN — DRIFTING ON 62% TYRES', sub: 'sector 3 of 3 · chasing MIRA for the podium · three serpent corners still to come this lap' },
+      cam: { mode: 'zoom', cx: 1100, cy: 512, scale: 1.85, squash: 0.88 },
+      banner: {
+        title: 'LAP 5/5 · CINDER SWITCH — THE SERPENT IS UNDER LAVA',
+        sub: `lava level 5 · flooded tarmac grips at −25% · the bridge saves ${saving.toFixed(2)} s — and burns ${deckHeatRate(level).toFixed(1)}%/s`,
+      },
       tags: [
-        { x: player.x, y: player.y - 26, dx: -64, head: 'DRIFT · TYRES 62%', sub: 'wear +2.6%/s' },
-        { x: ahead.x, y: ahead.y - 26, dx: 72, dy: -30, head: `MIRA ${formatGap(gap)} AHEAD`, sub: tow ? `TOW IN ${Math.max(0, Math.round((tow.dist - 46) * 3.4))} M` : 'NO TOW YET' },
+        { x: player.x, y: player.y - 26, dx: -78, head: 'COOL TYRES · 74%', sub: 'stopped lap 3 · deck burn ×0.55' },
+        { x: ahead.x, y: ahead.y - 26, dx: -128, dy: 56, head: `MIRA ${formatGap(gap)} AHEAD`, sub: 'in the flood · pace ×0.78' },
+        { x: 1087, y: 537, dx: 208, dy: -168, head: 'FLOODING · GRIP −25%', sub: `${floodMetres(level)} m of lava over the apex` },
       ],
       cards: [
-        { kicker: 'ONE RULE', head: 'BRAKE EARLY, DRIFT LATE', sub: 'carry speed, not angle' },
-        { kicker: 'NEAREST RIVAL', head: `MIRA ${formatGap(gap)} AHEAD`, sub: towText },
-        { kicker: 'TYRES · PHYSICS', head: 'WEAR 62% · GRIP FALLING', sub: 'drift +2.6%/s · deck +5.2%/s' },
-        lost || { kicker: 'WHY YOU LOST TIME', head: 'NO TIME LOST YET', sub: 'every sector at your best pace' },
+        { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: `lap 5: deck ${deckHeatRate(level).toFixed(1)}%/s · the switch is flooded` },
+        { kicker: 'NEAREST RIVAL', head: `MIRA ${formatGap(gap)} AHEAD`, sub: tow ? `slipstream in ${Math.max(0, Math.round((tow.dist - 46) * 3.4))} m at ${kmh(player)} km/h` : 'she is in the flood — closing at full pace' },
+        { kicker: 'FLOOD · PHYSICS', head: 'GRIP −25% IN THE FLOOD', sub: `${floodMetres(level)} m of lava over the apex · lap 5 of 5` },
+        { kicker: 'YOUR STOP', head: 'LAP-3 STOP · COOL COMPOUND', sub: 'fresh tyres while the deck was 9.0%/s' },
       ],
     };
   }
   if (n === 3) {
-    baseRace(race, 141.87);
-    race.weather = createWeather('ashfall');
-    race.ashParts = createAsh(race.seed || 7);
-    race.player.timing.splits = [{ sector: 1, time: 21.55, lap: 3 }];
-    race.player.timing.bestSector = [21.30, 21.44, 22.90];
-    setCar(byName.VESK, { lap: 3, frac: 0.56, path: shortcutPath, lateral: 10, speed: 254, wear: 55, best: 65.9 });
-    setCar(race.player, { lap: 3, frac: 0.64, path: shortcutPath, lateral: -6, speed: 258, wear: 64, best: 66.42 });
+    // LAP 4 — the eruption. The lava has just reached level 3, sector
+    // 2 is under a rockfall, VESK has already been hit on the deck,
+    // and the next rock is telegraphed beside MIRA in the serpent.
+    baseRace(race, 33.40);
+    race.lava.level = 3;
+    // Choose the staged instant around a rock that falls INSIDE the
+    // camera's sector (fracs .52–.66): the frame freezes 0.7 s before
+    // it lands, so its telegraph circle is already swelling.
+    let incoming = null;
+    let bestScore = Infinity;
+    for (const rock of race.eruption.rocks) {
+      if (rock.frac < 0.52 || rock.frac > 0.66) continue;
+      const score = Math.abs(rock.landAt - (TELEGRAPH_SECONDS + 6.0));
+      if (score < bestScore) { bestScore = score; incoming = rock; }
+    }
+    const elapsed = Math.max(1.2, incoming.landAt - TELEGRAPH_SECONDS - 0.7);
+    stageEruption(race.eruption, elapsed);
+    race.player.timing.splits = [{ sector: 1, time: 3.52, lap: 4 }];
+    race.player.timing.bestSector = [3.38, 3.49, 3.50];
+    race.player.timing.sector = 2;
+    setCar(byName.VESK, { lap: 4, frac: 0.56, path: shortcutPath, lateral: 10, speed: 198, wear: 58, best: 7.28, stops: 1, stopLap: 3, cool: true });
+    byName.VESK.angle += 0.55;
+    byName.VESK.spin = 1.1;
+    seedDriftCloud(smoke, byName.VESK.x, byName.VESK.y, byName.VESK.angle);
+    race.eruption.hits.push({ car: 'VESK', at: 31.9, tyresAfter: 58 });
+    setCar(race.player, { lap: 4, frac: 0.64, path: shortcutPath, lateral: -6, speed: 258, wear: 88, best: 7.92, stops: 1, stopLap: 3, cool: true });
     race.player.onBridge = true;
-    setCar(byName.TALO, { lap: 3, frac: 0.71, path: shortcutPath, lateral: 4, speed: 262, wear: 58, best: 66.1 });
-    setCar(byName.ORIN, { lap: 3, frac: 0.53, lateral: 15, speed: 229, wear: 79, best: 67.2 });
-    setCar(byName.MIRA, { lap: 3, frac: 0.60, lateral: -14, speed: 233, wear: 76, best: 66.8 });
-    setCar(byName.SOLA, { lap: 3, frac: 0.68, lateral: 12, speed: 238, wear: 83, best: 68.0 });
-    setCar(byName.JUNIPER, { lap: 3, frac: 0.80, lateral: 14, speed: 246, wear: 72, best: 67.6 });
-    setCar(byName.BRAM, { lap: 3, frac: 0.42, lateral: -10, speed: 234, wear: 75, best: 68.4 });
-    const saving = bridgeSavingSeconds(245);
+    race.player.timing.lastLap = 8.31;
+    setCar(byName.TALO, { lap: 4, frac: 0.71, path: shortcutPath, lateral: 4, speed: 262, wear: 52, best: 7.05 });
+    setCar(byName.ORIN, { lap: 4, frac: 0.53, lateral: 15, speed: 229, wear: 90, best: 8.40, stops: 1, stopLap: 2, cool: true });
+    // MIRA is placed by the eruption itself: beside the chosen rock,
+    // swerving away from its telegraph circle — so the tag, the
+    // circle and the car agree.
+    setCar(byName.MIRA, { lap: 4, frac: incoming.frac, lateral: 0, speed: 233, wear: 90, best: 7.40, stops: 1, stopLap: 3, cool: true });
+    {
+      const vx = byName.MIRA.x - incoming.x;
+      const vy = byName.MIRA.y - incoming.y;
+      const vl = Math.hypot(vx, vy) || 1;
+      byName.MIRA.x = incoming.x + (vx / vl) * 42;
+      byName.MIRA.y = incoming.y + (vy / vl) * 42;
+      byName.MIRA.angle += 0.30;
+    }
+    setCar(byName.SOLA, { lap: 4, frac: 0.68, lateral: 12, speed: 238, wear: 71, best: 7.57 });
+    setCar(byName.JUNIPER, { lap: 4, frac: 0.80, lateral: 14, speed: 246, wear: 88, best: 8.18 });
+    setCar(byName.BRAM, { lap: 4, frac: 0.42, lateral: -10, speed: 234, wear: 90, best: 8.03 });
+    const level = 3;
+    const saving = bridgeSavingAtLevel(245, level);
     const player = race.player;
     // Deck-heat tag anchor: a point on the deck itself, from the
     // shortcut sample nearest mainFrac 0.56 — never a magic number.
@@ -142,50 +187,69 @@ export function stageShot(n, race, smoke) {
       const d = Math.abs(p.mainS - 0.56 * mainPath.length);
       if (d < bestD) { bestD = d; deckAnchor = p; }
     }
+    const tags = [
+      { x: byName.VESK.x, y: byName.VESK.y - 26, dx: -190, dy: 10, head: 'ROCK HIT', sub: `spin · tyres −${ROCK_TYRE_DAMAGE}%` },
+      { x: player.x, y: player.y - 26, head: `BRIDGE −${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter · COOL ×0.55` },
+      { x: deckAnchor.x, y: deckAnchor.y, dx: -228, dy: 26, head: 'DECK HEAT', sub: `TYRES +${deckHeatRate(level).toFixed(1)}%/S` },
+    ];
+    if (incoming) {
+      tags.push({ x: incoming.x, y: incoming.y, dx: 96, dy: -64, head: 'INCOMING', sub: 'get out of the circle' });
+    }
     return {
       screen: 'race',
       rail: true,
       cam: { mode: 'zoom', cx: 990, cy: 405, scale: 1.45, squash: 0.90 },
-      banner: { title: 'ASHFALL OVER THE SPLIT — THREE CARS GAMBLE ON THE BRIDGE', sub: `grip −8% in the ash · the bridge still saves ${saving.toFixed(2)} s and ${BRIDGE_SAVES_METRES} m · the deck still burns tyres at +5.2%/s` },
-      tags: [
-        { x: player.x, y: player.y - 26, head: `BRIDGE −${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter than the serpent` },
-        { x: deckAnchor.x, y: deckAnchor.y, dx: -176, dy: -26, head: 'DECK HEAT', sub: 'TYRES +5.2%/S' },
-        { x: byName.MIRA.x, y: byName.MIRA.y - 26, dx: 48, head: 'THE LONG WAY', sub: `+${saving.toFixed(2)} s · tyres saved` },
-      ],
+      banner: {
+        title: 'ERUPTION — SECTOR 2 · ROCKFALL OVER THE SPLIT',
+        sub: `a hit costs a spin and −${ROCK_TYRE_DAMAGE}% tyres · ash follows: grip −8% for 10 s · the deck burns ${deckHeatRate(level).toFixed(1)}%/s on lap 4`,
+      },
+      tags,
       cards: [
-        { kicker: 'ONE RULE', head: 'THE BRIDGE IS FASTER', sub: 'one wide wheel and the lap is gone' },
-        { kicker: 'SHORTCUT PAYS', head: `THIS LAP −${saving.toFixed(2)} S`, sub: 'bridge vs serpent · paid in tyres' },
-        { kicker: 'ASHFALL · PHYSICS', head: 'GRIP −8% · ASH FALLING', sub: 'every car, every corner, this lap' },
-        { kicker: 'THE LONG WAY', head: 'MIRA · ORIN · SOLA HOLD OUT', sub: 'saving tyres for a lap-5 gamble' },
+        { kicker: 'ONE RULE', head: 'WHEN IT ERUPTS, GET OUT', sub: 'the circles show where the rocks land' },
+        { kicker: 'ERUPTION', head: `${ROCK_COUNT} ROCKS · SECTOR 2`, sub: `a hit = spin + −${ROCK_TYRE_DAMAGE}% tyres · ash −8% grip after` },
+        { kicker: 'DECK · LAP 4', head: `BURNS ${deckHeatRate(level).toFixed(1)}%/S`, sub: `bridge saves ${saving.toFixed(2)} s · the long way is flooded` },
+        { kicker: 'STRATEGY', head: 'VESK STOPPED LAP 3', sub: 'cool ×0.55 · TALO no-stop: 52% and burning' },
       ],
     };
   }
-  // Shot 4: the finish — every car home, player on the podium in third,
-  // and the cup table with this race's points added by the points law.
-  baseRace(race, 342.18);
-  const finishOrder = [
-    ['VESK', 336.42, 65.9, 41], ['TALO', 339.87, 66.1, 38], ['YOU', 342.18, 66.42, 44],
-    ['MIRA', 343.05, 66.8, 47], ['ORIN', 345.61, 67.2, 52], ['JUNIPER', 348.29, 67.6, 49],
-    ['SOLA', 351.94, 68.0, 57], ['BRAM', 355.37, 68.4, 51],
-  ];
-  finishOrder.forEach(([name, time, best, wear], i) => {
-    const car = byName[name];
+  // Shot 4: the finish of the canonical exhibition race — run the
+  // real sim (autopilot player, pit personalities, the eruption) and
+  // lay its own classification over the results screen.
+  const ex = runExhibitionRace(race.seed || 7);
+  // Tripwire: the committed sim summary must describe this same race.
+  if (JSON.stringify(ex.finishOrder) !== JSON.stringify(SIM_SUMMARY.race.finishOrder)
+    || JSON.stringify(ex.stops) !== JSON.stringify(SIM_SUMMARY.race.stops)) {
+    console.warn('sim-summary drift: regenerate game/src/sim-summary.js (tools/run-sim-summary.mjs)');
+  }
+  race.time = ex.duration;
+  race.lava.level = 4;
+  race.eruption = ex.race.eruption;
+  race.weather = ex.race.weather;
+  const orderIndex = Object.fromEntries(ex.finishOrder.map((name, i) => [name, i]));
+  for (const car of race.cars) {
+    const src = ex.byName[car.name];
+    const i = orderIndex[car.name];
     car.timing.lap = 6;
-    car.timing.bestLap = best;
-    car.tyres.wear = wear;
+    car.timing.bestLap = src.timing.bestLap;
+    car.timing.lastLap = src.timing.lastLap;
+    car.tyres.wear = src.tyres.wear;
+    car.tyres.cool = src.tyres.cool;
+    car.stops = src.stops;
+    car.lastStopLap = src.lastStopLap;
     car.finished = true;
-    car.finishTime = time;
+    car.finishTime = src.finishTime;
     car.speed = 120 - i * 6;
     placeOnPath(car, mainPath, 0.03 + i * 0.028, (i % 2 === 0 ? -1 : 1) * 13);
     car.progress = 5 + 0.03 + i * 0.001;
-  });
+  }
   race.over = true;
-  const orderNames = finishOrder.map(([name]) => name);
+  const rows = resultsRows(race);
+  const story = strategyStory(rows);
   const cup = createCup();
-  addResult(cup, orderNames);
+  addResult(cup, ex.finishOrder);
   const racePoints = {};
-  orderNames.forEach((name, i) => { racePoints[name] = pointsFor(i + 1); });
-  return { screen: 'results', cup: { table: standingsTable(cup), racePoints } };
+  ex.finishOrder.forEach((name, i) => { racePoints[name] = pointsFor(i + 1); });
+  return { screen: 'results', cup: { table: standingsTable(cup), racePoints }, story };
 }
 
 export function resultsRows(race) {

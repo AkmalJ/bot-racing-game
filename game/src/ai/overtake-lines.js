@@ -11,7 +11,7 @@ import { gripFactor } from '../physics/tyre-wear.js';
 
 export { AI_BASE_SPEED } from './pace-notes.js';
 
-export function stepAI(car, playerProgress, dt, weatherGrip = 1) {
+export function stepAI(car, playerProgress, dt, weatherGrip = 1, opts = {}) {
   const ahead = pointAt(car.path, car.s + 26);
   const latTarget = car.lateral * 0.55;
   const tx = ahead.x + -ahead.dy * latTarget;
@@ -24,15 +24,25 @@ export function stepAI(car, playerProgress, dt, weatherGrip = 1) {
   const bend = Math.abs(turn);
   const band = bandAdjustment(playerProgress - car.progress);
   let target = baseSpeed(car) * car.skill * gripFactor(car.tyres) * conservationFactor(car)
-    * (bend > 0.55 ? 0.62 : bend > 0.3 ? 0.8 : 1) * weatherGrip + band;
-  if (car.boost > 0) { target += 90; car.boost -= dt; }
+    * (bend > 0.55 ? 0.62 : bend > 0.3 ? 0.8 : 1) * weatherGrip * (opts.floodFactor || 1) + band;
+  // Spinning out (a rock found this car): pace collapses until it settles.
+  if (car.spin > 0) { car.spin -= dt; target *= 0.3; }
+  if (opts.speedCap) target = Math.min(target, opts.speedCap);
+  if (car.boost > 0 && !opts.speedCap) { target += 90; car.boost -= dt; }
   car.speed += Math.max(-190 * dt, Math.min(120 * dt, (target - car.speed) * 1.6 * dt));
   car.s += car.speed * dt;
   const pos = pointAt(car.path, car.s);
   car.x = pos.x + -pos.dy * car.lateral * 0.55;
   car.y = pos.y + pos.dx * car.lateral * 0.55;
   car.angle = Math.atan2(pos.dy, pos.dx) + turn * 0.4;
-  car.progress = (car.timing.lap - 1) + aiMainFraction(car);
+  // Progress accumulates from fraction deltas — never derived from the
+  // lap counter, or lap detection would chase its own tail.
+  const fracNow = aiMainFraction(car);
+  let dFrac = fracNow - (car.aiFrac ?? fracNow);
+  if (dFrac < -0.5) dFrac += 1;
+  if (dFrac > 0.5) dFrac -= 1;
+  if (Math.abs(dFrac) < 0.05) car.progress += dFrac;
+  car.aiFrac = fracNow;
   return car;
 }
 

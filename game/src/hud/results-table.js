@@ -9,12 +9,17 @@ import { formatTime } from '../race/lap-timing.js';
 import { tyreLabel } from '../physics/tyre-wear.js';
 
 export function drawClassification(ctx, rows, player, x, y, w) {
-  const h = 52 + rows.length * 40 + 12;
+  const h = 52 + rows.length * 38 + 24;
   panel(ctx, x, y, w, h);
   text(ctx, 'FINAL CLASSIFICATION — EMBER GP', x + 20, y + 33, `800 17px ${FONT_DISPLAY}`, INK);
   text(ctx, 'ROUND 5', x + w - 20, y + 33, `800 12px ${FONT_UI}`, RED, 'right');
+  // Column headers, aligned to the columns they name.
+  text(ctx, 'TIME', x + 272, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
+  text(ctx, 'GAP', x + 352, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
+  text(ctx, 'STOPS', x + 408, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'center');
+  text(ctx, 'BEST · TYRES HOME', x + w - 20, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
   rows.forEach((row, i) => {
-    const ry = y + 62 + i * 40;
+    const ry = y + 76 + i * 38;
     if (row.car === player) {
       ctx.fillStyle = 'rgba(242,193,78,0.5)';
       rr(ctx, x + 10, ry - 25, w - 20, 36, 7); ctx.fill();
@@ -25,10 +30,24 @@ export function drawClassification(ctx, rows, player, x, y, w) {
     text(ctx, String(row.pos), x + 32.5, ry - 4, `800 15px ${FONT_UI}`, INK, 'center');
     text(ctx, row.car.name, x + 56, ry, `800 18px ${FONT_UI}`, INK);
     if (i === 0) text(ctx, 'WINNER', x + 56, ry + 15, `800 10px ${FONT_UI}`, RED);
-    text(ctx, row.timeLabel, x + 300, ry, `700 16.5px ${FONT_UI}`, INK, 'right');
-    text(ctx, row.gapLabel, x + 392, ry, `600 14.5px ${FONT_UI}`, INK_SOFT, 'right');
+    text(ctx, row.timeLabel, x + 272, ry, `700 16.5px ${FONT_UI}`, INK, 'right');
+    text(ctx, row.gapLabel, x + 352, ry, `600 14.5px ${FONT_UI}`, INK_SOFT, 'right');
+    text(ctx, row.car.stops > 0 ? `${row.car.stops} · L${row.car.lastStopLap}` : '—', x + 408, ry, `700 14.5px ${FONT_UI}`, INK, 'center');
     text(ctx, `BEST ${formatTime(row.car.timing.bestLap)} · TYRES ${tyreLabel(row.car.tyres)}`, x + w - 20, ry, `600 12.5px ${FONT_UI}`, INK_SOFT, 'right');
   });
+  return h;
+}
+
+/** The strategy story strip under the tables — head + the numbers under it. */
+export function drawStrategyStory(ctx, story, x, y, w) {
+  if (!story) return 0;
+  const h = 44;
+  panel(ctx, x, y, w, h);
+  text(ctx, 'STRATEGY', x + 16, y + 19, `800 10.5px ${FONT_UI}`, RED);
+  text(ctx, story.head, x + 16, y + 37, `800 15.5px ${FONT_UI}`, INK);
+  ctx.font = `800 15.5px ${FONT_UI}`;
+  const headW = ctx.measureText(story.head).width;
+  text(ctx, story.sub, x + 28 + headW, y + 37, `600 12px ${FONT_UI}`, INK_SOFT);
   return h;
 }
 
@@ -57,6 +76,11 @@ export function drawCupStandings(ctx, table, carsByName, playerName, racePoints,
     text(ctx, `+${racePoints[row.name] || 0}`, x + w - 20, ry, `600 11px ${FONT_UI}`, INK_SOFT, 'right');
   });
   const fy = y + 84 + table.length * 33 + 22;
-  text(ctx, 'NEXT: ROUND 6 · CINDER COAST FINAL — THE TITLE IS STILL OPEN', x + 20, fy, `800 11.5px ${FONT_UI}`, RED);
+  // The footer is arithmetic, not a slogan: with one round and 10
+  // points left, a gap over 10 means the title is already decided.
+  const titleOpen = table.length < 2 || table[0].pts - table[1].pts <= 10;
+  text(ctx, titleOpen
+    ? 'NEXT: ROUND 6 · CINDER COAST FINAL — THE TITLE IS STILL OPEN'
+    : 'NEXT: ROUND 6 · CINDER COAST FINAL — THE TITLE IS DECIDED, THIS ONE WAS FOR PRIDE', x + 20, fy, `800 11.5px ${FONT_UI}`, RED);
   return h;
 }

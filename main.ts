@@ -13,6 +13,7 @@ import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
+import { buildSimSummaryText } from './tools/sim-summary.js';
 
 const repoDir = fileURLToPath(new URL('.', import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
@@ -21,6 +22,11 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 // mount point); only the two payload folders are refreshed inside it.
 mkdirSync(outDir, { recursive: true });
 cpSync(join(repoDir, 'game'), join(outDir, 'game'), { recursive: true });
+// The dossier carries the systems' proof sheet: a fresh exhibition
+// race is simulated right here and its summary written over the
+// committed copy, so the numbers in the dossier are always the sim's
+// current truth (deterministic — same seed, same bytes, every run).
+writeFileSync(join(outDir, 'game/src/sim-summary.js'), buildSimSummaryText(7));
 mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 if (existsSync(join(repoDir, 'screenshots'))) {
   cpSync(join(repoDir, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });

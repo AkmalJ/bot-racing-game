@@ -47,7 +47,7 @@ export function timingStep(timing, progress, now) {
   const wholeLap = Math.floor(progress) + 1;
   if (wholeLap > timing.lap && progress > 0) {
     const lapTime = now - timing.lapStart;
-    if (lapTime > 20) {
+    if (lapTime > 4) {
       timing.lastLap = lapTime;
       if (timing.bestLap === null || lapTime < timing.bestLap) timing.bestLap = lapTime;
     }

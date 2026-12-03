@@ -13,19 +13,22 @@ function riverPath(ctx) {
   LAVA_RIVER.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
 }
 
-export function drawLavaRiver(ctx, t) {
+export function drawLavaRiver(ctx, t, level = 0) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  // The river swells as the lava rises: every stroke widens and the
+  // core brightens a step with each level (sim/lava-rise.js).
+  const swell = 1 + level * 0.16;
   // Heat glow spilling onto the banks, widest at the source.
   for (const [w, c] of [[64, 'rgba(255,90,10,0.10)'], [46, 'rgba(255,110,16,0.14)']]) {
     riverPath(ctx);
-    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = w * swell; ctx.stroke();
   }
-  glowPool(ctx, 880, 395, 175, '255,110,20', 0.12);
+  glowPool(ctx, 880, 395, 175 + level * 22, '255,110,20', 0.12 + level * 0.02);
   // The molten body, hot core last.
   for (const [w, c] of [[34, '#6e2006'], [25, '#c24e0a'], [15, '#ff7d16'], [6, '#ffd23f']]) {
     riverPath(ctx);
-    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = w * swell; ctx.stroke();
   }
   // The spread pool mid-infield, over the body's west reach.
   drawLavaPool(ctx, t);

@@ -13,7 +13,7 @@ export function drawMasthead(ctx) {
   text(ctx, 'EMBER GP', 18, 43, `800 34px ${FONT_DISPLAY}`, INK);
   ctx.fillStyle = GOLD;
   ctx.fillRect(20, 50, 148, 4);
-  text(ctx, 'THE BRIDGE IS FASTER · THE LAVA IS NOT', 640, 40, `800 15.5px ${FONT_UI}`, RED, 'center');
+  text(ctx, 'THE VOLCANO IS WAKING UP — EVERY LAP THE LAVA RISES, THE BRIDGE BURNS HOTTER, THE SERPENT FLOODS', 640, 40, `800 12.5px ${FONT_UI}`, RED, 'center');
   text(ctx, 'EMBER CUP · ROUND 5 OF 6', 1264, 28, `800 14px ${FONT_UI}`, INK, 'right');
   text(ctx, `MAGMA ISLE · ${CIRCUIT_KM} KM · DUSK`, 1264, 50, `700 12px ${FONT_UI}`, INK_SOFT, 'right');
 }

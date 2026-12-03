@@ -7,6 +7,8 @@ import { towerRows } from '../race/position-tower.js';
 import { formatGap, formatTime } from '../race/lap-timing.js';
 import { lastSplit, bestSplit, splitLabel } from '../race/sector-timing.js';
 import { tyreLabel } from '../physics/tyre-wear.js';
+import { lavaLevelForLap } from '../sim/lava-rise.js';
+import { drawLavaGauge } from './lava-gauge.js';
 import { drawMinimap } from './minimap.js';
 import { rr, text } from '../look/panel.js';
 import { CREAM, INK, INK_SOFT, GOLD, RED, FONT_UI, RAIL_W } from '../look/palette.js';
@@ -23,7 +25,7 @@ export function drawTimingRail(ctx, race) {
   text(ctx, 'GAP', 1264, 94, `800 11px ${FONT_UI}`, INK_SOFT, 'right');
   const rows = towerRows(race.cars);
   rows.forEach((row, i) => {
-    const y = 122 + i * 29;
+    const y = 120 + i * 27;
     if (row.car === p) {
       ctx.fillStyle = 'rgba(242,193,78,0.55)';
       rr(ctx, x0 + 8, y - 20, RAIL_W - 16, 27, 5); ctx.fill();
@@ -35,21 +37,23 @@ export function drawTimingRail(ctx, race) {
     text(ctx, row.gap === null ? 'LEADER' : formatGap(row.gap), 1264, y, `600 12px ${FONT_UI}`, INK_SOFT, 'right');
   });
   // Sector book.
-  let y = 122 + 8 * 29 + 14;
+  let y = 120 + 8 * 27 + 12;
   ctx.fillStyle = 'rgba(35,32,43,0.2)';
   ctx.fillRect(x0 + 16, y, RAIL_W - 32, 2);
-  y += 26;
+  y += 24;
   text(ctx, 'LAST SECTOR', x0 + 16, y, `800 11px ${FONT_UI}`, INK_SOFT);
   const split = lastSplit(p.timing);
-  text(ctx, split ? `${splitLabel(split)} · BEST ${bestSplit(p.timing, split.sector)?.toFixed(3) ?? '—'}` : '—', x0 + 16, y + 24, `800 14.5px ${FONT_UI}`, INK);
+  text(ctx, split ? `${splitLabel(split)} · BEST ${bestSplit(p.timing, split.sector)?.toFixed(3) ?? '—'}` : '—', x0 + 16, y + 22, `800 14.5px ${FONT_UI}`, INK);
+  // The lava gauge: the island's pressure, in the rail like everything else.
+  y = drawLavaGauge(ctx, lavaLevelForLap(p.timing.lap), x0 + 16, y + 44, RAIL_W - 32);
   // Tyres.
-  y += 58;
-  text(ctx, `TYRES ${tyreLabel(p.tyres)}`, x0 + 16, y, `800 11px ${FONT_UI}`, INK_SOFT);
+  y += 6;
+  text(ctx, `TYRES ${tyreLabel(p.tyres)}${p.tyres.cool ? ' · COOL' : ''}`, x0 + 16, y, `800 11px ${FONT_UI}`, INK_SOFT);
   ctx.fillStyle = '#d8c9a3';
   rr(ctx, x0 + 16, y + 10, RAIL_W - 32, 12, 6); ctx.fill();
   ctx.fillStyle = p.tyres.wear > 45 ? '#2e9e5b' : RED;
   rr(ctx, x0 + 16, y + 10, Math.max(8, (RAIL_W - 32) * p.tyres.wear / 100), 12, 6); ctx.fill();
-  text(ctx, `RACE TIME ${formatTime(race.time)}`, x0 + 16, y + 44, `700 12px ${FONT_UI}`, INK_SOFT);
+  text(ctx, `RACE TIME ${formatTime(race.time)}`, x0 + 16, y + 42, `700 12px ${FONT_UI}`, INK_SOFT);
   // Circuit map at the rail's foot.
   text(ctx, 'CIRCUIT MAP · GOLD = BRIDGE', x0 + 16, 512, `800 11px ${FONT_UI}`, INK_SOFT);
   drawMinimap(ctx, race, x0 + 17, 522, 0.148);

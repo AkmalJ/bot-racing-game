@@ -4,6 +4,7 @@
 // is a number the build actually contains.
 
 import { CIRCUIT_KM } from '../track/circuit-shape.js';
+import { DECK_HEAT_TABLE } from '../sim/lava-rise.js';
 import { text } from '../look/panel.js';
 import { CREAM, INK, INK_SOFT, FONT_UI, BOT_Y } from '../look/palette.js';
 
@@ -15,7 +16,7 @@ export function drawBottomShell(ctx) {
 }
 
 export function specLine() {
-  return `EMBER GP · 8 DRIVERS · 5 LAPS · 12 CORNERS · 3 SECTORS · 2 ROUTES · 6 BOOST PADS · 6 CUP ROUNDS · 2 WEATHERS · ${CIRCUIT_KM} KM OF LAVA-SIDE TARMAC`;
+  return `EMBER GP · 8 DRIVERS · 5 LAPS · LAVA RISES ×4 · DECK HEAT ${DECK_HEAT_TABLE[0].toFixed(1)}→${DECK_HEAT_TABLE[4].toFixed(1)}%/S · 1 ERUPTION · PIT STOPS · 12 CORNERS · 3 SECTORS · 2 ROUTES · 6 BOOST PADS · 6 CUP ROUNDS · ${CIRCUIT_KM} KM OF LAVA-SIDE TARMAC`;
 }
 
 export function drawSpecLine(ctx, y) {

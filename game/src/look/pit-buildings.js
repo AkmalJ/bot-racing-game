@@ -1,8 +1,9 @@
 // pit-buildings.js — the pit complex on the infield above the harbour
 // straight: four pit boxes with coloured roofs, open fronts and tiny
 // crew silhouettes waiting in the shade, and the lane's name lettered
-// on the basalt above them. Nobody pits in a five-lap sprint, and the
-// buildings say the island races properly.
+// on the basalt above them. Since the volcano woke up the crews earn
+// their keep: the lane in front of these boxes (look/pit-lane.js) is
+// where a stop for COOL tyres is won or lost.
 
 import { text } from './panel.js';
 import { CREAM, FONT_UI } from './palette.js';

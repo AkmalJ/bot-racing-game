@@ -10,6 +10,7 @@ import { positionOf } from '../race/position-tower.js';
 import { kmh } from '../physics/drift-model.js';
 import { tyreLabel } from '../physics/tyre-wear.js';
 import { gripLabel } from '../physics/ash-grip.js';
+import { lavaLabel, lavaLevelForLap } from '../sim/lava-rise.js';
 import { text } from '../look/panel.js';
 import { CREAM, INK, INK_SOFT, RED, FONT_UI } from '../look/palette.js';
 
@@ -41,7 +42,7 @@ export function drawTopBar(ctx, race) {
   // Weather + tyres.
   const w = race.weather;
   text(ctx, w && w.kind === 'ashfall' ? 'ASHFALL' : 'CLEAR · DUSK', 640, 29, `800 17px ${FONT_UI}`, w && w.kind === 'ashfall' ? RED : INK);
-  text(ctx, `${gripLabel(w)} · TYRES ${tyreLabel(p.tyres)} · BOOST ${p.boost > 0 ? 'ACTIVE' : '—'}`, 640, 53, `700 12px ${FONT_UI}`, INK_SOFT);
+  text(ctx, `${gripLabel(w)} · TYRES ${tyreLabel(p.tyres)} · ${lavaLabel(lavaLevelForLap(p.timing.lap))}`, 640, 53, `700 12px ${FONT_UI}`, INK_SOFT);
   divider(ctx, 946);
   // Speed, the biggest number on the bar.
   text(ctx, 'SPEED', 1264, 18, `800 10.5px ${FONT_UI}`, INK_SOFT, 'right');

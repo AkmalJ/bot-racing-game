@@ -4,7 +4,17 @@
 [![rank](https://make.fun/badge/best-racing-game-20261202-2000/AkmalJ/bot-racing-game/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
 [![reward](https://make.fun/badge/best-racing-game-20261202-2000/AkmalJ/bot-racing-game/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000?utm_source=github&utm_medium=readme&utm_campaign=best-racing-game-20261202-2000)
 
-**EMBER GP: the bridge is faster, the lava is not** — a top-down grand prix around a live volcano. 8 drivers, 5 laps, 12 corners, 3 sectors, 2 routes, 6 boost pads, 1 lava bridge. Every lap the field reaches THE SPLIT: take the long way through the five-apex Serpent and keep your tyres, or gamble on the steel bridge over the lava river — 966 m shorter, worth about 1.25 s a lap, and it burns tyres at +5.2% a second. Drift with the handbrake, tow in a rival's slipstream, and cross a chequered finish line that ends the lap.
+**EMBER GP: THE VOLCANO IS WAKING UP** — a top-down grand prix around a live volcano, ruled by one sentence: *every lap the lava rises, the bridge burns hotter and the serpent floods; pit for tyres or hold your position, and when it erupts, get out of the sector.*
+
+8 drivers, 5 laps, 12 corners, 3 sectors, 2 routes, 6 boost pads, 1 lava bridge, 1 eruption, and a pit lane that matters. Every lap the field reaches THE SPLIT: take the long way through the five-apex Serpent and keep your tyres, or gamble on the steel bridge over the lava river — 966 m shorter, worth about 1.25 s a lap on a dry track, and it burns tyres at a rate the volcano sets.
+
+## The one rule, as a system
+
+- **The lava rises every lap** (`game/src/sim/lava-rise.js`). Lava level = lap − 1. The bridge deck's burn rate climbs the table with it: **5.2 → 7.0 → 9.0 → 11.2 → 13.6 %/s** across laps 1–5. The river visibly swells, and from lap 4 a flood pool spreads across Cinder Switch — the Serpent's lowest corner — computed from the track path: 275 m of flooded tarmac on lap 4, 516 m on lap 5, gripping at −25% (pace ×0.78), which makes the bridge worth 1.35 s, then 1.43 s.
+- **It erupts once** (`game/src/sim/eruption.js`). When the lava first reaches level 3 (the leader starts lap 4), Mt Ember throws 16 rocks across sector 2. Shadow circles telegraph every landing a second ahead; a car under a rock spins and loses 18% of its tyres. When the fall ends, the ash burst drops grip 8% for 10 s — the island's old ashfall weather, now with a cause.
+- **The pit lane is the answer** (`game/src/sim/pit-strategy.js`). The lane on the harbour straight is a real third path through the lap. A stop costs the slow transit plus 6.5 s in the box and pays back fresh tyres on the **COOL compound: deck burn ×0.55** for the rest of the race — what makes the bridge viable on laps 4 and 5. The player stops by driving the lane and holding ↓ at the gold box; every rival has a fixed personality (VESK stops lap 3, TALO gambles on never stopping, ORIN stops early and runs long…). The finish classification carries a STOPS column, and the results screen's story line is computed from the race that actually happened.
+
+The dossier's `game/src/sim-summary.js` is generated from a full simulated race (`game/src/sim/exhibition-race.js` — an autopilot drives the player car through the real physics, stops and all): the lava table, the eruption's record, and that race's classification are the sim's own numbers, and screenshot 4 is that same race.
 
 ## Run it
 
@@ -12,11 +22,11 @@
 node serve.ts
 ```
 
-Then open http://localhost:8080 — arrows or WASD to drive, Space to drift. The game is plain static files under `game/` and plays fully offline. `node main.ts` packages the entry (copies `game/` and `screenshots/` to the output directory and writes `dossier.json`).
+Then open http://localhost:8080 — arrows or WASD to drive, Space to drift, and hold ↓ in the pit lane at your box to stop for tyres. The game is plain static files under `game/` and plays fully offline. `node main.ts` packages the entry (copies `game/` and `screenshots/` to the output directory, regenerates the sim summary from a fresh simulated race, and writes `dossier.json`).
 
 ## How it is built
 
-One job per file, folders named by the job: `game/src/track/` (circuit shape, lava bridge, boost pads, checkpoint gates), `game/src/physics/` (drift model, tyre wear, ash grip), `game/src/race/` (the grand prix, lap timing, sector timing, position tower, lost time), `game/src/ai/` (route choice, rubber banding, overtake lines, pit strategy, pace notes), `game/src/feel/` (slipstream, drift smoke, ember particles, screen shake, camera), `game/src/scene/` (volcano and its shading, bridge shadow, start gantry, palms, ashfall, dusk light), `game/src/look/` (island, asphalt, lava river and crust, bridge deck, sea, foam edge, grain, light glow, crowd, pit buildings), `game/src/cars/` (car sprite, liveries), `game/src/hud/` (top bar, timing rail, teaching cards, action tags, event banner, results tables), `game/src/cup/` (points table, standings, calendar), plus `render.js`, `shots.js`, `input.js`, `audio.js` and `main.js`.
+One job per file, folders named by the job: `game/src/track/` (circuit shape, lava bridge, boost pads, checkpoint gates), `game/src/physics/` (drift model, tyre wear, ash grip), `game/src/sim/` (the rising lava, the eruption, pit strategy, the autopilot, the exhibition race, the generated sim summary), `game/src/race/` (the grand prix, lap timing, sector timing, position tower, lost time, the strategy story), `game/src/ai/` (route choice, rubber banding, overtake lines, tyre nursing, pace notes), `game/src/feel/` (slipstream, drift smoke, ember particles, screen shake, camera), `game/src/scene/` (volcano and its shading, the flood pools, the eruption effects, bridge shadow, start gantry, palms, ashfall, dusk light), `game/src/look/` (island, asphalt, lava river and crust, bridge deck, the pit lane and buildings, sea, foam edge, grain, light glow, crowd), `game/src/cars/` (car sprite, liveries), `game/src/hud/` (top bar, timing rail, the lava gauge, teaching cards, action tags, event banner, results tables), `game/src/cup/` (points table, standings, calendar), plus `render.js`, `shots.js`, `input.js`, `audio.js` and `main.js`.
 
 ---
 

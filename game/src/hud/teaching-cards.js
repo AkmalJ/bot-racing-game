@@ -7,6 +7,7 @@ import { towerRows, gapSeconds } from '../race/position-tower.js';
 import { formatGap } from '../race/lap-timing.js';
 import { tyreLabel } from '../physics/tyre-wear.js';
 import { gripLabel } from '../physics/ash-grip.js';
+import { deckHeatRate, lavaLevelForLap } from '../sim/lava-rise.js';
 import { lossCard } from '../race/lost-time.js';
 import { rr, text } from '../look/panel.js';
 import { CREAM_DARK, INK, INK_SOFT, RED, FONT_UI } from '../look/palette.js';
@@ -38,13 +39,14 @@ export function buildLiveCards(race) {
   const lost = lossCard(p.timing) || {
     kicker: 'WHY YOU LOST TIME', head: 'NO TIME LOST YET', sub: 'every sector at your best pace',
   };
+  const level = lavaLevelForLap(p.timing.lap);
   return [
-    { kicker: 'ONE RULE', head: 'THE BRIDGE IS FASTER', sub: 'one wide wheel and the lap is gone' },
+    { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: 'the deck burns hotter · the serpent floods on lap 4' },
     rival,
     {
       kicker: 'TYRES · PHYSICS',
       head: `WEAR ${tyreLabel(p.tyres)} · ${gripLabel(race.weather)}`,
-      sub: 'drift +2.6%/s · deck +5.2%/s',
+      sub: `drift +2.6%/s · deck +${deckHeatRate(level).toFixed(1)}%/s${p.tyres.cool ? ' ×0.55 COOL' : ''}`,
     },
     lost,
   ];

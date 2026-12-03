@@ -2,6 +2,7 @@
 // the fixed-step loop, and serves the staged screenshots (?shot=1..4) and
 // the automated playtest hook (?test=1) from the same real game state.
 
+import { stageShot, resultsRows } from './shots.js';
 import { createRace, stepRace } from './race/grand-prix.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
@@ -11,7 +12,6 @@ import {
   drawTitleScreen, drawRaceScreen, drawResultsScreen,
   SCREEN_TITLE, SCREEN_RACE, SCREEN_RESULTS,
 } from './render.js';
-import { stageShot, resultsRows } from './shots.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -75,7 +75,7 @@ function frame(now) {
   if (!frozen && screen === SCREEN_RACE) ctx.translate(shake.x, shake.y);
   const t = frozen ? 1.2 : now / 1000;
   if (screen === SCREEN_TITLE) drawTitleScreen(ctx, race, t);
-  else if (screen === SCREEN_RESULTS) drawResultsScreen(ctx, race, resultsRows(race), staged && staged.cup);
+  else if (screen === SCREEN_RESULTS) drawResultsScreen(ctx, race, resultsRows(race), staged && staged.cup, staged && staged.story);
   else {
     drawRaceScreen(ctx, race, t, smoke, staged);
     if (frozen) window.__shotReady = true;
@@ -96,10 +96,15 @@ if (testMode) {
       return {
         speed: p.speed, lap: p.timing.lap, progress: p.progress,
         x: p.x, y: p.y, time: race.time, over: race.over,
+        lavaLevel: race.lava.level, eruptionPhase: race.eruption.phase,
+        eruptionHits: race.eruption.hits.length,
+        stops: Object.fromEntries(race.cars.map((c) => [c.name, c.stops])),
+        wear: Object.fromEntries(race.cars.map((c) => [c.name, Math.round(c.tyres.wear)])),
         aiProgress: race.cars.filter((c) => c.ai).map((c) => Math.round(c.progress * 1000) / 1000),
       };
     },
     setInput(patch) { Object.assign(input, patch); },
+    step(n) { for (let i = 0; i < n; i += 1) stepRace(race, input, 1 / 120, { smoke, shake }); },
     warpNearFinish() {
       const p = race.player;
       p.progress = Math.floor(p.progress) + 0.985;

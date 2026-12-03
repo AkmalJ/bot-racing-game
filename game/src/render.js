@@ -13,6 +13,9 @@ import { drawStartLine, drawGates } from './look/start-line.js';
 import { drawBoostPads } from './look/pad-glow.js';
 import { drawGrandstand } from './look/crowd.js';
 import { drawPitBuildings } from './look/pit-buildings.js';
+import { drawPitLane } from './look/pit-lane.js';
+import { drawFlood } from './scene/flood-pools.js';
+import { drawEruptionFx, drawEruptionVignette } from './scene/eruption-fx.js';
 import { drawCornerLabels } from './look/corner-labels.js';
 import { drawParticles } from './look/particles-draw.js';
 import { drawVolcano, drawVolcanoPlume } from './scene/volcano.js';
@@ -41,7 +44,8 @@ import { drawEventBanner } from './hud/event-banner.js';
 import { drawMessageFlash } from './hud/message-flash.js';
 import { drawTags, buildLiveTags } from './hud/action-tags.js';
 import { drawPressEnter } from './hud/press-enter.js';
-import { drawClassification, drawCupStandings } from './hud/results-table.js';
+import { drawClassification, drawCupStandings, drawStrategyStory } from './hud/results-table.js';
+import { strategyStory } from './race/strategy-story.js';
 import { text } from './look/panel.js';
 import { INK, INK_SOFT, FONT_UI } from './look/palette.js';
 import { pointsLine } from './cup/points-table.js';
@@ -49,7 +53,7 @@ import { pointsLine } from './cup/points-table.js';
 export const SCREEN_TITLE = 'title';
 export const SCREEN_RACE = 'race';
 export const SCREEN_RESULTS = 'results';
-export const ENTRY_TITLE = 'EMBER GP: the bridge is faster, the lava is not';
+export const ENTRY_TITLE = 'EMBER GP: THE VOLCANO IS WAKING UP — every lap the lava rises (deck heat 5.2→13.6%/s, the Serpent floods, one eruption); pit for COOL tyres or hold your position · 8 drivers · 5 laps · 12 corners · 2 routes · pit stops · a 6-round cup';
 
 /** The island and everything on it, under one camera. */
 export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
@@ -60,11 +64,13 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawFoam(ctx);
   drawCoastline(ctx);
   drawBoats(ctx);
-  drawLavaRiver(ctx, t);
+  drawLavaRiver(ctx, t, race.lava ? race.lava.level : 0);
   drawEmberCracks(ctx, t);
   drawVolcano(ctx, t);
   drawAsphalt(ctx);
   drawKerbs(ctx);
+  drawPitLane(ctx);
+  drawFlood(ctx, race.lava ? race.lava.level : 0);
   drawBridgeDeck(ctx, t);
   drawVolcanoPlume(ctx, t);
   drawLongShadows(ctx);
@@ -79,6 +85,7 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawRocks(ctx);
   if (withLabels) drawCornerLabels(ctx);
   drawParticles(ctx, smoke);
+  drawEruptionFx(ctx, race, t);
   const order = [...race.cars].sort((a, b) => a.y - b.y);
   drawCarShadows(ctx, order);
   for (const car of order) {
@@ -90,6 +97,7 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   if (race.weather && race.weather.kind === 'ashfall') drawAsh(ctx, race.ashParts, t);
   endCamera(ctx);
   drawDuskLight(ctx, cam);
+  drawEruptionVignette(ctx, race, cam.rect, t);
 }
 
 export function drawTitleScreen(ctx, race, t) {
@@ -98,11 +106,11 @@ export function drawTitleScreen(ctx, race, t) {
   drawWorld(ctx, race, t, null, cam, true);
   drawMasthead(ctx);
   drawBottomShell(ctx);
-  text(ctx, 'ARROWS / WASD — DRIVE', 16, 668, `800 13.5px ${FONT_UI}`, INK);
+  text(ctx, 'ARROWS / WASD — DRIVE · ↓ IN THE PIT LANE — STOP', 16, 668, `800 13.5px ${FONT_UI}`, INK);
   text(ctx, 'SPACE — HANDBRAKE DRIFT · PADS — BOOST', 16, 692, `600 12px ${FONT_UI}`, INK_SOFT);
   drawPressEnter(ctx, 640, 658, 'PRESS ENTER TO RACE');
   text(ctx, '8 DRIVERS ON THE GRID BELOW', 1264, 668, `800 13.5px ${FONT_UI}`, INK, 'right');
-  text(ctx, 'EVERY LAP CROSSES THE CHEQUERED FINISH LINE', 1264, 692, `600 12px ${FONT_UI}`, INK_SOFT, 'right');
+  text(ctx, 'PIT FOR TYRES OR HOLD YOUR POSITION — WHEN IT ERUPTS, GET OUT OF THE SECTOR', 1264, 692, `600 12px ${FONT_UI}`, INK_SOFT, 'right');
   drawSpecLine(ctx, 714);
 }
 
@@ -121,7 +129,7 @@ export function drawRaceScreen(ctx, race, t, smoke, staged) {
   drawSpecLine(ctx, 714);
 }
 
-export function drawResultsScreen(ctx, race, rows, cupData) {
+export function drawResultsScreen(ctx, race, rows, cupData, storyData) {
   const rect = sceneRect(false);
   const cam = makeCamera(rect, { mode: 'wide' });
   drawWorld(ctx, race, 0, null, cam, false);
@@ -132,7 +140,8 @@ export function drawResultsScreen(ctx, race, rows, cupData) {
   const carsByName = Object.fromEntries(race.cars.map((c) => [c.name, c]));
   drawClassification(ctx, rows, race.player, 56, 92, 660);
   if (cupData) drawCupStandings(ctx, cupData.table, carsByName, race.player.name, cupData.racePoints, 748, 92, 476);
-  drawPressEnter(ctx, 386, 548, 'PRESS ENTER TO RACE AGAIN');
+  drawStrategyStory(ctx, storyData || strategyStory(rows), 56, 484, 1168);
+  drawPressEnter(ctx, 386, 560, 'PRESS ENTER TO RACE AGAIN');
   const winner = rows[0];
   const playerRow = rows.find((r) => r.car === race.player);
   text(ctx, `${winner.car.name} WINS THE EMBER GP · YOU FINISH P${playerRow.pos} · ${pointsLine()}`, 640, 672, `800 13px ${FONT_UI}`, INK, 'center');
