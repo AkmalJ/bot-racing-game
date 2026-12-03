@@ -8,6 +8,66 @@
 import { blobPath } from './paint.js';
 import { mulberry32 } from './rng.js';
 
+// drawSpeedFx — speed you can see in a frozen frame, drawn in the
+// collage's own materials: torn cream-and-gold streaks streaming
+// off the tail, dark skid strips laid by a drifting car's rear
+// tyres, and paper scraps kicked up at the wheels. It draws only
+// for a car carrying the `streaks` flag (the screenshot stagings
+// set it on the fast cars), so the calm frames stay calm. Seeded
+// per driver: the same car throws the same streaks every frame.
+export function drawSpeedFx(ctx, car) {
+  if (!car.streaks) return;
+  const rnd = mulberry32(9100 + car.driverIndex * 131);
+  const reach = Math.min(58, 26 + Math.max(0, car.speed - 170) * 0.3);
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  ctx.rotate(car.angle);
+  if (car.drifting) {
+    // Skid marks: two dark torn strips trailing the rear tyres,
+    // bowed a touch outward the way a sliding car lays them.
+    ctx.fillStyle = 'rgba(38,32,30,0.30)';
+    for (const side of [-1, 1]) {
+      const y0 = side * 8.5;
+      const len = reach * (0.82 + rnd() * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(-13, y0 - 1.7);
+      ctx.quadraticCurveTo(-13 - len * 0.55, y0 + side * 2.6 - 1.7, -13 - len, y0 + side * 4.6 - 1.4);
+      ctx.lineTo(-13 - len, y0 + side * 4.6 + 1.4);
+      ctx.quadraticCurveTo(-13 - len * 0.55, y0 + side * 2.6 + 1.7, -13, y0 + 1.7);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // Speed streaks: three tapered paper slivers off the tail —
+  // cream, gold, and one in the car's own colour.
+  const cols = ['rgba(253,247,231,0.72)', 'rgba(242,193,78,0.62)', null];
+  for (let i = 0; i < 3; i += 1) {
+    const off = (i - 1) * 6.4 + (rnd() - 0.5) * 2.4;
+    const len = reach * (0.72 + rnd() * 0.5);
+    const wdt = 1.6 + rnd() * 1.5;
+    ctx.fillStyle = cols[i] || car.color;
+    if (!cols[i]) ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(-17, off - wdt);
+    ctx.lineTo(-17 - len, off + (rnd() - 0.5) * 3);
+    ctx.lineTo(-17, off + wdt);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // Paper scraps at the rear wheels: tiny cut flecks, kicked back.
+  for (let i = 0; i < 4; i += 1) {
+    const sx = -19 - rnd() * reach * 0.55;
+    const sy = (rnd() - 0.5) * 17;
+    const sz = 1.6 + rnd() * 2.2;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(rnd() * 2.4);
+    ctx.fillStyle = i % 2 ? 'rgba(231,220,190,0.85)' : 'rgba(206,172,110,0.8)';
+    ctx.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 export function drawParticles(ctx, smoke) {
   if (!smoke) return;
   for (const p of smoke.parts) {

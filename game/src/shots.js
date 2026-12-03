@@ -1,10 +1,11 @@
 // shots.js — the four staged screenshots. Each one places the field
 // in a real race state and names the system it shows, and since the
 // volcano woke up each shot is a different beat of the one rule:
-// shot 1 the calm before (lava at lap-1 level, the rule on the
-// masthead), shot 2 the bridge pack on lap 5 (four cars gambling on
-// the deck, the closest camera of the set), shot 3 the flood on
-// lap 5, and shot 4 the eruption on lap 4. The finish of the
+// shot 1 the cover (the whole field on the finish straight on
+// lap 5, the volcano at full pressure over them, the game's title
+// plate pinned at the corner), shot 2 the bridge pack on lap 5
+// (four cars gambling on the deck, the closest camera of the set),
+// shot 3 the flood on lap 5, and shot 4 the eruption on lap 4. The finish of the
 // canonical exhibition race — simulated live by
 // sim/exhibition-race.js, stops, eruption and all — is what a
 // player sees on the results screen after a race; stageShot(5)
@@ -12,7 +13,7 @@
 // the sim's own numbers.
 
 import { SIM_SUMMARY } from './sim-summary.js';
-import { mainPath, pointAt } from './track/circuit-shape.js';
+import { mainPath, pointAt, VOLCANO } from './track/circuit-shape.js';
 import { shortcutPath, BRIDGE_SAVES_METRES } from './track/lava-bridge.js';
 import { gapSeconds } from './race/position-tower.js';
 import { formatTime, formatGap } from './race/lap-timing.js';
@@ -75,8 +76,79 @@ function baseRace(race, time) {
 export function stageShot(n, race, smoke) {
   const byName = Object.fromEntries(race.cars.map((c) => [c.name, c]));
   if (n === 1) {
-    race.lava.level = 0;
-    return { screen: 'title' };
+    // THE COVER — lap 5, the finish straight. The whole field is on
+    // one straight under a maxed-out volcano: TALO leads onto it on
+    // a no-stop gamble (41% and burning), the player chases right
+    // behind on COOL tyres, six more cars stream in after them —
+    // first to last inside two seconds, the finish line directly
+    // ahead and Mt Ember's crater looming over the top of the
+    // frame. The camera sits close enough that the cars are the
+    // subject, wide enough that the volcano, the pit lane and the
+    // line all read at once. The title treatment is the staged
+    // cover plate (hud/event-banner.js, drawCoverTitle); the top
+    // bar and rail carry the lap counter and the speed readout.
+    baseRace(race, 43.60);
+    race.lava.level = 4;
+    race.eruption.phase = 'done';
+    race.eruption.firedLap = 4;
+    for (const rock of race.eruption.rocks) rock.landed = true;
+    const t = race.player.timing;
+    t.splits = [
+      { sector: 1, time: 3.42, lap: 4 },
+      { sector: 2, time: 3.61, lap: 4 },
+      { sector: 3, time: 3.55, lap: 4 },
+      { sector: 1, time: 3.41, lap: 5 },
+      { sector: 2, time: 3.58, lap: 5 },
+    ];
+    t.bestSector = [3.38, 3.49, 3.50];
+    t.sector = 3;
+    setCar(byName.TALO, { lap: 5, frac: 0.972, lateral: 8, speed: 262, wear: 41, best: 7.05 });
+    byName.TALO.exhaust = true;
+    byName.TALO.streaks = true;
+    setCar(race.player, { lap: 5, frac: 0.955, lateral: -8, speed: 274, wear: 68, best: 7.92, stops: 1, stopLap: 3, cool: true });
+    race.player.drifting = true;
+    race.player.exhaust = true;
+    race.player.streaks = true;
+    race.player.angle += 0.12;
+    seedDriftCloud(smoke, race.player.x, race.player.y, race.player.angle);
+    setCar(byName.VESK, { lap: 5, frac: 0.936, lateral: 10, speed: 258, wear: 77, best: 7.28, stops: 1, stopLap: 3, cool: true });
+    byName.VESK.streaks = true;
+    setCar(byName.MIRA, { lap: 5, frac: 0.915, lateral: -12, speed: 250, wear: 81, best: 7.40, stops: 1, stopLap: 3, cool: true });
+    byName.MIRA.streaks = true;
+    setCar(byName.SOLA, { lap: 5, frac: 0.888, lateral: 12, speed: 244, wear: 86, best: 7.57, stops: 1, stopLap: 4, cool: true });
+    byName.SOLA.streaks = true;
+    setCar(byName.JUNIPER, { lap: 5, frac: 0.862, lateral: -10, speed: 240, wear: 92, best: 8.18, stops: 1, stopLap: 4, cool: true });
+    byName.JUNIPER.streaks = true;
+    setCar(byName.BRAM, { lap: 5, frac: 0.838, lateral: 14, speed: 236, wear: 88, best: 8.03 });
+    byName.BRAM.streaks = true;
+    setCar(byName.ORIN, { lap: 5, frac: 0.812, lateral: -14, speed: 232, wear: 90, best: 8.40, stops: 1, stopLap: 2, cool: true });
+    byName.ORIN.streaks = true;
+    race.player.timing.lastLap = 8.31;
+    const player = race.player;
+    const leader = byName.TALO;
+    const gap = gapSeconds(leader, player);
+    const span = gapSeconds(leader, byName.ORIN);
+    const level = 4;
+    return {
+      screen: 'race',
+      rail: true,
+      cam: { mode: 'zoom', cx: 470, cy: 430, scale: 1.68, squash: 0.82 },
+      cover: {
+        title: 'EMBER GP',
+        rule: 'THE VOLCANO IS WAKING UP',
+        sub: `lap 5 of 5 · eight cars, one line · lava pressure ${lavaPressurePct(level)}%`,
+      },
+      tags: [
+        { x: 278, y: 566, dx: 36, dy: -118, head: 'THE FINISH — LAP 5 OF 5', sub: `first to last in ${span.toFixed(1)} s` },
+        { x: VOLCANO.x + 4.5, y: VOLCANO.y - 2.5, dx: 170, dy: 46, head: 'MT EMBER', sub: `lava pressure ${lavaPressurePct(level)}% · deck ${deckHeatRate(level).toFixed(1)}%/s` },
+      ],
+      cards: [
+        { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: `lap 5: deck ${deckHeatRate(level).toFixed(1)}%/s · the switch is flooded`, sub2: `lava pressure ${lavaPressurePct(level)}% — the highest it gets` },
+        { kicker: 'THE FINISH', head: 'FIVE LAPS · ONE LINE', sub: 'TALO leads the pack in — he never stopped', sub2: `tyres at ${Math.round(leader.tyres.wear)}% — the gamble pays at this line, or burns` },
+        { kicker: 'THE CHASE', head: `YOU · ${formatGap(gap)} BACK`, sub: 'COOL compound — you stopped on lap 3', sub2: `closing at ${((kmh(player) - kmh(leader)) / 3.6).toFixed(1)} m/s with the line in sight` },
+        { kicker: 'THE VOLCANO', head: 'MT EMBER AT FULL PRESSURE', sub: `the serpent is under lava — ${floodMetres(level)} m of it`, sub2: 'one eruption already fired, on lap 4' },
+      ],
+    };
   }
   if (n === 2) {
     // LAP 5 — the bridge pack. The lava is at its highest (level 4)
@@ -100,16 +172,21 @@ export function stageShot(n, race, smoke) {
     t.bestSector = [3.38, 3.49, 3.50];
     t.sector = 2;
     setCar(byName.VESK, { lap: 5, frac: 0.715, path: shortcutPath, lateral: -8, speed: 266, wear: 80, best: 7.28, stops: 1, stopLap: 3, cool: true });
+    byName.VESK.streaks = true;
     setCar(byName.MIRA, { lap: 5, frac: 0.672, path: shortcutPath, lateral: 10, speed: 258, wear: 83, best: 7.40, stops: 1, stopLap: 3, cool: true });
+    byName.MIRA.streaks = true;
     setCar(race.player, { lap: 5, frac: 0.644, path: shortcutPath, lateral: -8, speed: 270, wear: 71, best: 7.92, stops: 1, stopLap: 3, cool: true });
     race.player.onBridge = true;
     race.player.drifting = true;
     race.player.exhaust = true;
+    race.player.streaks = true;
     race.player.angle += 0.14;
     seedDriftCloud(smoke, race.player.x, race.player.y, race.player.angle);
     setCar(byName.TALO, { lap: 5, frac: 0.598, path: shortcutPath, lateral: 8, speed: 254, wear: 49, best: 7.05 });
     byName.TALO.exhaust = true;
+    byName.TALO.streaks = true;
     setCar(byName.SOLA, { lap: 5, frac: 0.595, lateral: -10, speed: 231, wear: 88, best: 7.57, stops: 1, stopLap: 4, cool: true });
+    byName.SOLA.streaks = true;
     setCar(byName.JUNIPER, { lap: 5, frac: 0.575, lateral: 12, speed: 238, wear: 94, best: 8.18, stops: 1, stopLap: 4, cool: true });
     setCar(byName.ORIN, { lap: 5, frac: 0.30, lateral: 10, speed: 244, wear: 91, best: 8.40, stops: 1, stopLap: 2, cool: true });
     setCar(byName.BRAM, { lap: 5, frac: 0.45, lateral: -12, speed: 236, wear: 89, best: 8.03 });
@@ -240,8 +317,10 @@ export function stageShot(n, race, smoke) {
     race.eruption.hits.push({ car: 'VESK', at: 31.9, tyresAfter: 58 });
     setCar(race.player, { lap: 4, frac: 0.64, path: shortcutPath, lateral: -6, speed: 258, wear: 88, best: 7.92, stops: 1, stopLap: 3, cool: true });
     race.player.onBridge = true;
+    race.player.streaks = true;
     race.player.timing.lastLap = 8.31;
     setCar(byName.TALO, { lap: 4, frac: 0.71, path: shortcutPath, lateral: 4, speed: 262, wear: 52, best: 7.05 });
+    byName.TALO.streaks = true;
     setCar(byName.ORIN, { lap: 4, frac: 0.53, lateral: 15, speed: 229, wear: 90, best: 8.40, stops: 1, stopLap: 2, cool: true });
     // MIRA is placed by the eruption itself: beside the chosen rock,
     // swerving away from its telegraph circle — so the tag, the
@@ -256,7 +335,10 @@ export function stageShot(n, race, smoke) {
       byName.MIRA.angle += 0.30;
     }
     setCar(byName.SOLA, { lap: 4, frac: 0.68, lateral: 12, speed: 238, wear: 71, best: 7.57 });
+    byName.SOLA.streaks = true;
+    byName.MIRA.streaks = true;
     setCar(byName.JUNIPER, { lap: 4, frac: 0.80, lateral: 14, speed: 246, wear: 88, best: 8.18 });
+    byName.JUNIPER.streaks = true;
     setCar(byName.BRAM, { lap: 4, frac: 0.42, lateral: -10, speed: 234, wear: 90, best: 8.03 });
     const level = 3;
     const saving = bridgeSavingAtLevel(245, level);

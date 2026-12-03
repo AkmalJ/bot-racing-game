@@ -17,7 +17,7 @@ import { drawPitLane } from './look/pit-lane.js';
 import { drawFlood } from './scene/flood-pools.js';
 import { drawEruptionFx, drawEruptionVignette } from './scene/eruption-fx.js';
 import { drawCornerLabels } from './look/corner-labels.js';
-import { drawParticles } from './look/particles-draw.js';
+import { drawParticles, drawSpeedFx } from './look/particles-draw.js';
 import { drawVolcano, drawVolcanoPlume } from './scene/volcano.js';
 import { drawPalms } from './scene/palms.js';
 import { drawRocks } from './scene/rocks.js';
@@ -45,7 +45,7 @@ import { drawMasthead, drawResultsBar } from './hud/masthead.js';
 import { drawBottomShell, drawSpecLine } from './hud/bottom-bar.js';
 import { drawTeachingCards, buildLiveCards } from './hud/teaching-cards.js';
 import { drawTimingRail } from './hud/timing-rail.js';
-import { drawEventBanner } from './hud/event-banner.js';
+import { drawEventBanner, drawCoverTitle } from './hud/event-banner.js';
 import { drawMessageFlash } from './hud/message-flash.js';
 import { drawTags, buildLiveTags } from './hud/action-tags.js';
 import { drawPressEnter } from './hud/press-enter.js';
@@ -99,6 +99,7 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawEruptionFx(ctx, race, t);
   const order = [...race.cars].sort((a, b) => a.y - b.y);
   drawCarShadows(ctx, order);
+  for (const car of order) drawSpeedFx(ctx, car);
   for (const car of order) {
     drawCar(ctx, car, car === race.player);
     if (car.exhaust) drawExhaust(ctx, car);
@@ -133,7 +134,8 @@ export function drawRaceScreen(ctx, race, t, smoke, staged) {
   if (rail) drawTimingRail(ctx, race);
   drawTopBar(ctx, race);
   drawBottomShell(ctx);
-  if (staged && staged.banner) drawEventBanner(ctx, rect, staged.banner.title, staged.banner.sub);
+  if (staged && staged.cover) drawCoverTitle(ctx, rect, staged.cover);
+  else if (staged && staged.banner) drawEventBanner(ctx, rect, staged.banner.title, staged.banner.sub);
   else drawMessageFlash(ctx, rect, race);
   drawTags(ctx, cam, (staged && staged.tags) || buildLiveTags(race));
   drawTeachingCards(ctx, (staged && staged.cards) || buildLiveCards(race));
