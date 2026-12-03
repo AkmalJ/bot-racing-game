@@ -12,7 +12,7 @@ import { drawBridgeDeck } from './look/bridge-deck.js';
 import { drawStartLine, drawGates } from './look/start-line.js';
 import { drawBoostPads } from './look/pad-glow.js';
 import { drawGrandstand, drawHairpinStand } from './look/crowd.js';
-import { drawPitBuildings, drawPitStopScene } from './look/pit-buildings.js';
+import { drawPitBuildings, drawPitLaneSurface, drawPitStopScene } from './look/pit-buildings.js';
 import { drawPitLane } from './look/pit-lane.js';
 import { drawFlood } from './scene/flood-pools.js';
 import { drawEruptionFx, drawEruptionVignette } from './scene/eruption-fx.js';
@@ -78,6 +78,11 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawAsphalt(ctx);
   drawKerbs(ctx);
   drawPitLane(ctx);
+  // The staged cover's lane surface (cover staging only): the
+  // whole pit band repainted in pale concrete at lane depth, so
+  // the lane stops reading as a continuation of the road. Live
+  // races and every other staging keep the grey lane.
+  if (race && race.pitStopStaged) drawPitLaneSurface(ctx);
   drawFlood(ctx, race.lava ? race.lava.level : 0);
   drawBridgeDeck(ctx, t);
   drawVolcanoPlume(ctx, t);

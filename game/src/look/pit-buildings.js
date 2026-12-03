@@ -10,6 +10,7 @@ import { CREAM, FONT_UI } from './palette.js';
 import { tiltFor } from './paper.js';
 import { handRRPath } from './handcut.js';
 import { mainPath, pointAt } from '../track/circuit-shape.js';
+import { PIT_ENTRY_FRAC, PIT_EXIT_FRAC } from '../sim/pit-strategy.js';
 
 const BUNTING_COLOURS = ['#ef476f', '#ffd23f', '#4cc9f0', '#06d6a0', '#f77f00'];
 
@@ -85,28 +86,63 @@ function strokeLat(ctx, lat, f0, f1) {
   ctx.stroke();
 }
 
-/** The pit wall along the lane's road-side edge (fracs 0.80–0.89,
- *  in front of the boxes): a low paper wall — dark cut edge, cream
- *  body, red blocks — sitting inside the lane band at lat ≈ 24,
- *  north of the dashed boundary line, never over the road. Under
- *  it, a warm wash tints the apron in front of the boxes so the
- *  lane's working surface differs from the racing grey. */
-function drawPitWall(ctx) {
-  const F0 = 0.80;
-  const F1 = 0.89;
-  // The apron wash: a polygon over the lane band's north half.
+/** v14.3 — THE LANE GETS ITS OWN SURFACE. v14.2 separated the
+ *  stop from the road by placement and a wall, but the lane's
+ *  surface stayed the road's own asphalt (#615a55 against the
+ *  track's #5b5552), so the two still read as one merged grey
+ *  sheet with a kerb on it. This pass — called from render.js
+ *  immediately after drawPitLane, gated on the same
+ *  race.pitStopStaged flag — repaints the ENTIRE band (the full
+ *  pit stretch, lat 20–56, entry blend to exit blend) in opaque
+ *  pale warm concrete, so no lane-grey touches road-grey anywhere
+ *  the cover shows. It runs at lane depth, before the buildings:
+ *  the boxes and their bunting draw over the concrete, exactly as
+ *  they stood over the grey, and the wall and the stop draw over
+ *  it later in drawPitStopScene. Stall lines mark the four boxes'
+ *  working stalls on the new surface, and the dashed boundary
+ *  line is repainted on the concrete (the fill covers the one
+ *  pit-lane.js laid on the grey). */
+export function drawPitLaneSurface(ctx) {
+  const F0 = PIT_ENTRY_FRAC - 0.012;
+  const F1 = PIT_EXIT_FRAC + 0.012;
+  // The full band polygon, built the way pit-lane.js builds it.
   ctx.beginPath();
   for (let i = 0; i <= 40; i += 1) {
-    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 52);
+    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 56);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   for (let i = 40; i >= 0; i -= 1) {
-    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 26.8);
+    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 20);
     ctx.lineTo(x, y);
   }
   ctx.closePath();
-  ctx.fillStyle = 'rgba(238,205,150,0.14)';
+  ctx.fillStyle = '#dbc59e'; // pale warm concrete, opaque
   ctx.fill();
+  // Stall lines across the apron at the box gaps (boxes at world
+  // x 600/658/716/774, each 50 wide): the seams between stalls,
+  // pencil-dark on the concrete, under everything that works on it.
+  ctx.strokeStyle = 'rgba(58,50,48,0.45)';
+  ctx.lineWidth = 2;
+  for (const sx of [598, 654, 712, 770, 826]) {
+    ctx.beginPath(); ctx.moveTo(sx, 557); ctx.lineTo(sx, 575); ctx.stroke();
+  }
+  // The dashed boundary line, repainted on the concrete in
+  // pit-lane.js's own style.
+  ctx.strokeStyle = 'rgba(247,234,210,0.85)';
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([14, 10]);
+  strokeLat(ctx, 21, F0, F1);
+  ctx.setLineDash([]);
+}
+
+/** The pit wall along the lane's road-side edge (fracs 0.80–0.89,
+ *  in front of the boxes): a low paper wall — dark cut edge, cream
+ *  body, red blocks — sitting inside the lane band at lat ≈ 24,
+ *  north of the dashed boundary line, never over the road. It
+ *  stands on the pale concrete drawPitLaneSurface lays down. */
+function drawPitWall(ctx) {
+  const F0 = 0.80;
+  const F1 = 0.89;
   // The wall itself: dark under-piece, cream body, red blocks.
   ctx.lineCap = 'butt';
   ctx.strokeStyle = '#3a3230';
@@ -210,7 +246,8 @@ function stoppedCar(ctx) {
 export function drawPitStopScene(ctx) {
   const SUIT = '#f77f00';
   // The separator first, untransformed, following the path: the
-  // pit wall and the apron wash (see drawPitWall).
+  // pit wall, standing on the pale concrete drawPitLaneSurface
+  // laid at lane depth (see drawPitWall).
   drawPitWall(ctx);
   // Then the scene itself, scaled 0.82 about (665, 550) and lifted
   // 4 north, so its southernmost pieces (the loose wheel, the
