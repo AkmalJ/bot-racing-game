@@ -1,39 +1,46 @@
 // circuit-shape.js — the Magma Isle circuit itself: a closed loop of tarmac
-// around a smoking volcano, resampled into evenly spaced samples with
-// headings and arc lengths so any car can be placed by distance alone.
+// with a shape you can recognise — a harbour straight in the south, a climb
+// up the west shore, a fast sweep carved across the volcano's northern
+// shoulder, and in the south-east a five-apex serpent that the lava bridge
+// cuts straight past. Resampled into evenly spaced samples with headings
+// and arc lengths so any car can be placed by distance alone.
 
 export const WORLD = { width: 1280, height: 720 };
 export const TRACK_HALF_WIDTH = 46;
-export const VOLCANO = { x: 640, y: 352, r: 118 };
+export const VOLCANO = { x: 513, y: 264, r: 113 };
 export const METRES_PER_UNIT = 3.4; // display scale: 1 world unit = 3.4 m
 
-// The lava river: spills from the crater rim east-south-east to the sea.
+// The lava river: spills from the crater rim east-south-east across the
+// infield, passes under the bridge at mid-deck, and reaches the sea at
+// the south-east shore.
 export const LAVA_RIVER = [
-  [716, 372], [838, 402], [952, 438], [1064, 486], [1180, 540],
+  [579, 280], [696, 317], [819, 360], [927, 411], [1030, 473], [1138, 529], [1218, 571],
 ];
 
-// Control points of the main loop, in racing order. The south-east is a
-// zigzag hairpin complex — the long way the bridge shortcut exists to skip.
+// Control points of the main loop, in racing order. From THE SPLIT the
+// lap weaves through the serpent — five apexes hugging the east shore —
+// while the bridge chord (lava-bridge.js) cuts straight to the landing.
 const LOOP_POINTS = [
-  [252, 556], [186, 392], [238, 196], [420, 108], [648, 92],
-  [892, 116], [1076, 224], [1152, 352], [1042, 462], [1132, 556],
-  [950, 606], [724, 622], [478, 618],
+  [278, 566], [208, 440], [231, 270], [339, 153], [513, 108],
+  [711, 114], [889, 162], [1058, 214], [1152, 289], [1091, 374],
+  [1181, 458], [1086, 538], [889, 585], [715, 602], [480, 597],
 ];
 
 // Twelve named corners, at the fraction of the lap nearest each one.
+// Fractions measured from the built path (see racing-build-notes v3).
 export const CORNERS = [
   { frac: 0.00, name: 'START/FINISH' },
-  { frac: 0.07, name: 'CINDER BEND' },
-  { frac: 0.16, name: 'ASHFALL RISE' },
-  { frac: 0.25, name: 'NORTH GATE' },
-  { frac: 0.33, name: 'CRATER CREST' },
-  { frac: 0.42, name: 'SUMMIT SWEEP' },
-  { frac: 0.49, name: 'THE SPLIT' },
-  { frac: 0.61, name: 'EMBER HAIRPIN' },
-  { frac: 0.73, name: 'BRIDGE LANDING' },
-  { frac: 0.80, name: 'PALM RETURN' },
-  { frac: 0.88, name: 'HARBOUR STRAIGHT' },
-  { frac: 0.95, name: 'PIT ENTRY' },
+  { frac: 0.058, name: 'CINDER BEND' },
+  { frac: 0.128, name: 'ASHFALL RISE' },
+  { frac: 0.191, name: 'NORTH GATE' },
+  { frac: 0.262, name: 'CRATER CREST' },
+  { frac: 0.341, name: 'SUMMIT SWEEP' },
+  { frac: 0.483, name: 'THE SPLIT' },
+  { frac: 0.532, name: "SERPENT'S ELBOW" },
+  { frac: 0.575, name: 'EMBER HAIRPIN' },
+  { frac: 0.626, name: "SERPENT'S TAIL" },
+  { frac: 0.676, name: 'CINDER SWITCH' },
+  { frac: 0.757, name: 'BRIDGE LANDING' },
 ];
 
 function catmullRom(p0, p1, p2, p3, t) {

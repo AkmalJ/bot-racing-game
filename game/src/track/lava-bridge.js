@@ -5,7 +5,8 @@
 
 import { mainPath, buildPath, openCurve, nearestSampleIndex, METRES_PER_UNIT } from './circuit-shape.js';
 
-const BRIDGE_POINTS = [[1076, 224], [1024, 360], [980, 480], [950, 606]];
+// Dead straight on purpose: the chord against the serpent's weave.
+const BRIDGE_POINTS = [[1058, 214], [973, 400], [889, 585]];
 
 const bridgeRaw = buildPath(openCurve(BRIDGE_POINTS, 22), false);
 

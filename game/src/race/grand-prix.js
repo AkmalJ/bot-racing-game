@@ -121,7 +121,7 @@ export function stepRace(race, input, dt, fx) {
       stepAI(car, race.player.progress, dt, race.weather.grip);
       const frac = car.progress - Math.floor(car.progress);
       if (padAt(frac) >= 0) car.boost = Math.max(car.boost, BOOST_SECONDS);
-      wearStep(car.tyres, dt, { drifting: false, offTrack: false, onBridge: car.path === shortcutPath && frac > 0.48 && frac < 0.62 });
+      wearStep(car.tyres, dt, { drifting: false, offTrack: false, onBridge: car.path === shortcutPath && frac > BRIDGE_WINDOW.from / mainPath.length && frac < BRIDGE_WINDOW.to / mainPath.length });
       handleTiming(race, car, timingStep(car.timing, car.progress, race.time));
     } else {
       stepPlayerCar(race, car, input, dt, fx);

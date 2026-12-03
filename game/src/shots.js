@@ -57,8 +57,9 @@ function baseRace(race, time) {
   race.player.timing.lastLap = 67.85;
 }
 
-/** The player's sector book for shot 2: sector 2 at the Summit Sweep
- *  is honestly 0.63 s off its best — the lost-time card reads this. */
+/** The player's sector book for shot 2: sector 2, which ends at the
+ *  Ember Hairpin the player has just exited, is honestly 0.63 s off
+ *  its best — the lost-time card reads this. */
 function seedSectorBook(race) {
   const t = race.player.timing;
   t.splits = [
@@ -79,17 +80,17 @@ export function stageShot(n, race, smoke) {
   if (n === 2) {
     baseRace(race, 213.42);
     seedSectorBook(race);
-    setCar(byName.VESK, { lap: 4, frac: 0.80, lateral: -12, speed: 262, wear: 71, best: 65.9 });
-    setCar(byName.TALO, { lap: 4, frac: 0.735, lateral: 14, speed: 255, wear: 66, best: 66.1 });
-    setCar(byName.MIRA, { lap: 4, frac: 0.636, lateral: -14, speed: 249, wear: 74, best: 66.8 });
-    setCar(race.player, { lap: 4, frac: 0.615, lateral: -8, speed: 268, wear: 62, best: 66.42 });
+    setCar(byName.VESK, { lap: 4, frac: 0.86, lateral: -12, speed: 262, wear: 71, best: 65.9 });
+    setCar(byName.TALO, { lap: 4, frac: 0.80, lateral: 14, speed: 255, wear: 66, best: 66.1 });
+    setCar(byName.MIRA, { lap: 4, frac: 0.63, lateral: -14, speed: 249, wear: 74, best: 66.8 });
+    setCar(race.player, { lap: 4, frac: 0.60, lateral: -8, speed: 268, wear: 62, best: 66.42 });
     race.player.drifting = true;
     race.player.angle += 0.20;
     seedDriftCloud(smoke, race.player.x, race.player.y, race.player.angle);
-    setCar(byName.ORIN, { lap: 4, frac: 0.565, lateral: 16, speed: 244, wear: 77, best: 67.2 });
-    setCar(byName.JUNIPER, { lap: 4, frac: 0.50, lateral: -14, speed: 240, wear: 69, best: 67.6 });
-    setCar(byName.SOLA, { lap: 4, frac: 0.43, lateral: 10, speed: 236, wear: 81, best: 68.0 });
-    setCar(byName.BRAM, { lap: 4, frac: 0.34, lateral: -10, speed: 231, wear: 73, best: 68.4 });
+    setCar(byName.ORIN, { lap: 4, frac: 0.52, lateral: 16, speed: 244, wear: 77, best: 67.2 });
+    setCar(byName.JUNIPER, { lap: 4, frac: 0.45, lateral: -14, speed: 240, wear: 69, best: 67.6 });
+    setCar(byName.SOLA, { lap: 4, frac: 0.36, lateral: 10, speed: 236, wear: 81, best: 68.0 });
+    setCar(byName.BRAM, { lap: 4, frac: 0.28, lateral: -10, speed: 231, wear: 73, best: 68.4 });
     const player = race.player;
     const ahead = byName.MIRA;
     const gap = gapSeconds(ahead, player);
@@ -101,8 +102,8 @@ export function stageShot(n, race, smoke) {
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: (player.x + ahead.x) / 2 + 30, cy: (player.y + ahead.y) / 2 + 8, scale: 1.5 },
-      banner: { title: 'LAP 4/5 · EMBER HAIRPIN — DRIFTING ON 62% TYRES', sub: 'sector 2 of 3 · chasing MIRA for the podium · the bridge decision waits at THE SPLIT next lap' },
+      cam: { mode: 'zoom', cx: 1055, cy: 430, scale: 1.75 },
+      banner: { title: 'LAP 4/5 · EMBER HAIRPIN — DRIFTING ON 62% TYRES', sub: 'sector 3 of 3 · chasing MIRA for the podium · three serpent corners still to come this lap' },
       tags: [
         { x: player.x, y: player.y - 26, dx: -64, head: 'DRIFT · TYRES 62%', sub: 'wear +2.6%/s' },
         { x: ahead.x, y: ahead.y - 26, dx: 72, dy: -30, head: `MIRA ${formatGap(gap)} AHEAD`, sub: tow ? `TOW IN ${Math.max(0, Math.round((tow.dist - 46) * 3.4))} M` : 'NO TOW YET' },
@@ -121,32 +122,40 @@ export function stageShot(n, race, smoke) {
     race.ashParts = createAsh(race.seed || 7);
     race.player.timing.splits = [{ sector: 1, time: 21.55, lap: 3 }];
     race.player.timing.bestSector = [21.30, 21.44, 22.90];
-    setCar(byName.TALO, { lap: 3, frac: 0.685, path: shortcutPath, lateral: 4, speed: 262, wear: 58, best: 66.1 });
-    setCar(race.player, { lap: 3, frac: 0.615, path: shortcutPath, lateral: -6, speed: 258, wear: 64, best: 66.42 });
+    setCar(byName.VESK, { lap: 3, frac: 0.56, path: shortcutPath, lateral: 10, speed: 254, wear: 55, best: 65.9 });
+    setCar(race.player, { lap: 3, frac: 0.64, path: shortcutPath, lateral: -6, speed: 258, wear: 64, best: 66.42 });
     race.player.onBridge = true;
-    setCar(byName.VESK, { lap: 3, frac: 0.565, path: shortcutPath, lateral: 10, speed: 254, wear: 55, best: 65.9 });
-    setCar(byName.MIRA, { lap: 3, frac: 0.65, lateral: -14, speed: 233, wear: 76, best: 66.8 });
-    setCar(byName.ORIN, { lap: 3, frac: 0.575, lateral: 15, speed: 229, wear: 79, best: 67.2 });
-    setCar(byName.JUNIPER, { lap: 3, frac: 0.70, lateral: 14, speed: 246, wear: 72, best: 67.6 });
-    setCar(byName.SOLA, { lap: 3, frac: 0.45, lateral: 12, speed: 238, wear: 83, best: 68.0 });
-    setCar(byName.BRAM, { lap: 3, frac: 0.37, lateral: -10, speed: 234, wear: 75, best: 68.4 });
+    setCar(byName.TALO, { lap: 3, frac: 0.71, path: shortcutPath, lateral: 4, speed: 262, wear: 58, best: 66.1 });
+    setCar(byName.ORIN, { lap: 3, frac: 0.53, lateral: 15, speed: 229, wear: 79, best: 67.2 });
+    setCar(byName.MIRA, { lap: 3, frac: 0.60, lateral: -14, speed: 233, wear: 76, best: 66.8 });
+    setCar(byName.SOLA, { lap: 3, frac: 0.68, lateral: 12, speed: 238, wear: 83, best: 68.0 });
+    setCar(byName.JUNIPER, { lap: 3, frac: 0.80, lateral: 14, speed: 246, wear: 72, best: 67.6 });
+    setCar(byName.BRAM, { lap: 3, frac: 0.42, lateral: -10, speed: 234, wear: 75, best: 68.4 });
     const saving = bridgeSavingSeconds(245);
     const player = race.player;
+    // Deck-heat tag anchor: a point on the deck itself, from the
+    // shortcut sample nearest mainFrac 0.56 — never a magic number.
+    let deckAnchor = { x: 0, y: 0 };
+    let bestD = Infinity;
+    for (const p of shortcutPath.samples) {
+      const d = Math.abs(p.mainS - 0.56 * mainPath.length);
+      if (d < bestD) { bestD = d; deckAnchor = p; }
+    }
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: 1030, cy: 435, scale: 1.55 },
+      cam: { mode: 'zoom', cx: 990, cy: 405, scale: 1.45 },
       banner: { title: 'ASHFALL OVER THE SPLIT — THREE CARS GAMBLE ON THE BRIDGE', sub: `grip −8% in the ash · the bridge still saves ${saving.toFixed(2)} s and ${BRIDGE_SAVES_METRES} m · the deck still burns tyres at +5.2%/s` },
       tags: [
-        { x: player.x, y: player.y - 26, head: `BRIDGE −${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter than the hairpin` },
-        { x: 985, y: 500, head: 'DECK HEAT', sub: 'TYRES +5.2%/S' },
+        { x: player.x, y: player.y - 26, head: `BRIDGE −${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter than the serpent` },
+        { x: deckAnchor.x, y: deckAnchor.y, dx: -176, dy: -26, head: 'DECK HEAT', sub: 'TYRES +5.2%/S' },
         { x: byName.MIRA.x, y: byName.MIRA.y - 26, dx: 48, head: 'THE LONG WAY', sub: `+${saving.toFixed(2)} s · tyres saved` },
       ],
       cards: [
         { kicker: 'ONE RULE', head: 'THE BRIDGE IS FASTER', sub: 'one wide wheel and the lap is gone' },
-        { kicker: 'SHORTCUT PAYS', head: `THIS LAP −${saving.toFixed(2)} S`, sub: 'bridge vs hairpin · paid in tyres' },
+        { kicker: 'SHORTCUT PAYS', head: `THIS LAP −${saving.toFixed(2)} S`, sub: 'bridge vs serpent · paid in tyres' },
         { kicker: 'ASHFALL · PHYSICS', head: 'GRIP −8% · ASH FALLING', sub: 'every car, every corner, this lap' },
-        { kicker: 'THE LONG WAY', head: 'MIRA + ORIN HOLD OUT', sub: 'saving tyres for a lap-5 gamble' },
+        { kicker: 'THE LONG WAY', head: 'MIRA · ORIN · SOLA HOLD OUT', sub: 'saving tyres for a lap-5 gamble' },
       ],
     };
   }

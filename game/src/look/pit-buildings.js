@@ -1,26 +1,41 @@
 // pit-buildings.js — the pit complex on the infield above the harbour
-// straight: four pit boxes with coloured roofs and open fronts, and
-// the lane's name lettered on the basalt above them. Crews wait here;
-// nobody pits in a five-lap sprint, and the buildings say the island
-// races properly.
+// straight: four pit boxes with coloured roofs, open fronts and tiny
+// crew silhouettes waiting in the shade, and the lane's name lettered
+// on the basalt above them. Nobody pits in a five-lap sprint, and the
+// buildings say the island races properly.
 
 import { text } from './panel.js';
 import { CREAM, FONT_UI } from './palette.js';
 
 const ROOFS = ['#ef476f', '#4cc9f0', '#ffd23f', '#06d6a0'];
+const CREWS = [3, 2, 4, 2]; // silhouettes per box
 
 export function drawPitBuildings(ctx, withText) {
-  const y = 548;
-  if (withText) text(ctx, 'PIT LANE · CREWS READY', 815, y - 12, `700 12px ${FONT_UI}`, CREAM, 'center');
+  const y = 522;
+  if (withText) text(ctx, 'PIT LANE · CREWS READY', 716, y - 12, `700 12px ${FONT_UI}`, CREAM, 'center');
   for (let i = 0; i < 4; i += 1) {
-    const x = 700 + i * 58;
-    ctx.fillStyle = 'rgba(15,12,10,0.3)';
-    ctx.fillRect(x + 3, y + 4, 50, 26);
+    const x = 600 + i * 58;
+    // Dusk shadow, body, open front.
+    ctx.fillStyle = 'rgba(15,12,10,0.32)';
+    ctx.fillRect(x + 4, y + 5, 50, 26);
     ctx.fillStyle = '#3a3540';
     ctx.fillRect(x, y, 50, 26);
-    ctx.fillStyle = '#191722';
+    ctx.fillStyle = '#14111a';
     ctx.fillRect(x + 5, y + 10, 40, 16); // open front
+    // Crew silhouettes: head + shoulders dots standing in the opening.
+    ctx.fillStyle = '#0b0910';
+    for (let k = 0; k < CREWS[i]; k += 1) {
+      const cx = x + 12 + k * 10;
+      ctx.beginPath(); ctx.arc(cx, y + 17, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(cx - 2.6, y + 19, 5.2, 7);
+    }
+    // A warm work-light glow spilling from the front.
+    ctx.fillStyle = 'rgba(255,190,90,0.13)';
+    ctx.fillRect(x + 5, y + 10, 40, 16);
+    // Roof with a thin lit edge.
     ctx.fillStyle = ROOFS[i];
-    ctx.fillRect(x - 3, y - 6, 56, 9); // roof
+    ctx.fillRect(x - 3, y - 6, 56, 9);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(x - 3, y - 6, 56, 2);
   }
 }

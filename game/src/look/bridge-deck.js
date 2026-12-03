@@ -6,6 +6,7 @@
 
 import { BRIDGE_DECK } from '../track/lava-bridge.js';
 import { openCurve, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
+import { drawBridgeShadow, drawBridgeFace } from '../scene/bridge-shadow.js';
 
 /** Deck centreline points with a unit normal each, along the bridge curve. */
 function deckPoints() {
@@ -33,15 +34,22 @@ function strokePts(ctx, pts, width, color) {
 export function drawBridgeDeck(ctx, t) {
   const pts = deckPoints();
   if (pts.length < 2) return;
+  // Height first: the thrown shadow and support struts underneath.
+  drawBridgeShadow(ctx);
   // Heat glow bleeding out from under the deck.
   const pulse = 0.75 + 0.25 * Math.sin(t * 2.4);
   strokePts(ctx, pts, TRACK_HALF_WIDTH * 2 + 30, `rgba(255,110,20,${0.28 * pulse})`);
-  // Edge beams, then the steel surface in two tones.
+  // Edge beams, then the steel surface in two darker tones, with the
+  // wheel-polish bands every crossing car has burnished into it.
   strokePts(ctx, pts, TRACK_HALF_WIDTH * 2 + 8, '#6b4a2a');
-  strokePts(ctx, pts, TRACK_HALF_WIDTH * 2 - 4, '#5d564d');
-  strokePts(ctx, pts, TRACK_HALF_WIDTH * 2 - 30, '#6a6359');
+  strokePts(ctx, pts, TRACK_HALF_WIDTH * 2 - 4, '#4c4438');
+  strokePts(ctx, pts, TRACK_HALF_WIDTH * 2 - 30, '#59503f');
+  for (const lat of [-14, 14]) {
+    const band = pts.map((p) => ({ x: p.x + p.nx * lat, y: p.y + p.ny * lat }));
+    strokePts(ctx, band, 10, 'rgba(22,17,12,0.28)');
+  }
   // Cross-planks: seams across the deck, following its curve.
-  ctx.strokeStyle = 'rgba(24,20,16,0.38)';
+  ctx.strokeStyle = 'rgba(24,20,16,0.5)';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   for (let i = 1; i < pts.length - 1; i += 3) {
@@ -55,4 +63,6 @@ export function drawBridgeDeck(ctx, t) {
     const rail = pts.map((p) => ({ x: p.x + p.nx * side * (TRACK_HALF_WIDTH + 1), y: p.y + p.ny * side * (TRACK_HALF_WIDTH + 1) }));
     strokePts(ctx, rail, 3.4, '#e8ddc4');
   }
+  // The side face last, so the deck keeps its thickness over the lava.
+  drawBridgeFace(ctx);
 }

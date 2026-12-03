@@ -11,11 +11,11 @@ import { WORLD } from '../track/circuit-shape.js';
 export function createAsh(seed) {
   const rnd = mulberry32(seed * 31 + 5);
   const parts = [];
-  for (let i = 0; i < 140; i += 1) {
+  for (let i = 0; i < 260; i += 1) {
     parts.push({
       x: rnd() * WORLD.width,
       y: rnd() * WORLD.height,
-      r: 0.9 + rnd() * 2.4,
+      r: 1.1 + rnd() * 2.6,
       drift: 6 + rnd() * 10,
       fall: 22 + rnd() * 20,
       ph: rnd() * Math.PI * 2,
@@ -26,7 +26,7 @@ export function createAsh(seed) {
 
 export function drawAsh(ctx, parts, t) {
   if (!parts || !parts.length) return;
-  ctx.fillStyle = 'rgba(228,224,216,0.7)';
+  ctx.fillStyle = 'rgba(232,228,220,0.82)';
   for (const p of parts) {
     const y = (p.y + t * p.fall) % WORLD.height;
     const x = p.x + Math.sin(t * 0.9 + p.ph) * p.drift + t * 7 % WORLD.width;

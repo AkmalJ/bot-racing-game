@@ -21,10 +21,12 @@ export function drawCar(ctx, car, isPlayer) {
     ctx.moveTo(-17, -4); ctx.lineTo(-30 - Math.random() * 7, 0); ctx.lineTo(-17, 4);
     ctx.closePath(); ctx.fill();
   }
-  // Tyres.
-  ctx.fillStyle = '#17141c';
+  // Tyres, with pale hubs so the wheels read at screenshot scale.
   for (const [tx, ty] of [[-12, -12], [-12, 9], [9, -12], [9, 9]]) {
+    ctx.fillStyle = '#17141c';
     rr(ctx, tx, ty, 9, 4.6, 2); ctx.fill();
+    ctx.fillStyle = 'rgba(230,225,210,0.7)';
+    ctx.beginPath(); ctx.arc(tx + 4.5, ty + 2.3, 1.2, 0, Math.PI * 2); ctx.fill();
   }
   // Rear wing.
   ctx.fillStyle = car.dark;
@@ -39,6 +41,14 @@ export function drawCar(ctx, car, isPlayer) {
   if (liv.style === 'centre') ctx.fillRect(-14, -2.6, 29, 5.2);
   else if (liv.style === 'twin') { ctx.fillRect(-14, -7.4, 29, 3.6); ctx.fillRect(-14, 3.8, 29, 3.6); }
   else ctx.fillRect(-14, 4.6, 29, 4.4);
+  // Body shading over the paint: a lit top plane, a shaded lower
+  // flank — the car reads shaped, not stickered.
+  rr(ctx, -13, -8.2, 27, 6.4, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fill();
+  rr(ctx, -13, 3.4, 27, 5.2, 4);
+  ctx.fillStyle = 'rgba(8,8,14,0.16)';
+  ctx.fill();
   // Cockpit and windshield.
   ctx.fillStyle = car.dark;
   rr(ctx, -4, -6.4, 11, 12.8, 3.4); ctx.fill();

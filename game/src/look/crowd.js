@@ -1,36 +1,62 @@
-// crowd.js — the grandstand by the finish line: a roofed stand packed
-// with a dotted crowd in team colours, and a low marshal post. The
+// crowd.js — the grandstand on the south shore by the finish line:
+// a roofed, tiered stand packed with a dotted crowd in team colours,
+// a few flags snapping above the roof, and a low marshal post. The
 // crowd is scattered deterministically so it never shimmers between
 // frames; on the title shot this is where the island feels inhabited.
 
 import { text } from './panel.js';
-import { scatter } from './rng.js';
+import { scatter, mulberry32 } from './rng.js';
 import { CREAM, FONT_UI } from './palette.js';
 
-const CROWD = scatter(7, 150, 0, 0, 1, 1);
+const CROWD = scatter(7, 210, 0, 0, 1, 1);
 const COLOURS = ['#ffd23f', '#ef476f', '#4cc9f0', '#06d6a0', '#f7ead2', '#f77f00'];
+const FLAG_RND = mulberry32(31);
 
 export function drawGrandstand(ctx) {
-  const x = 84;
-  const y = 588;
-  const w = 142;
-  const h = 48;
-  // Shadow, stand body, roof.
-  ctx.fillStyle = 'rgba(15,12,10,0.35)';
-  ctx.fillRect(x + 4, y + 5, w, h);
-  ctx.fillStyle = '#8a2f35';
+  const x = 306;
+  const y = 642;
+  const w = 176;
+  const h = 44;
+  // Long dusk shadow pooling south-east of the stand.
+  ctx.fillStyle = 'rgba(15,12,10,0.32)';
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 7, y + h + 4, w / 2, 9, 0, 0, Math.PI * 2); ctx.fill();
+  // Tiered seating: three shade steps so the rows read as rows.
+  ctx.fillStyle = '#7e2a30';
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = '#f7ead2';
-  ctx.fillRect(x - 5, y - 10, w + 10, 13);
-  ctx.fillStyle = '#23202b';
-  ctx.fillRect(x - 5, y - 10, w + 10, 3);
-  // Crowd: five rows of heads in team colours.
+  ctx.fillStyle = '#93343b';
+  ctx.fillRect(x, y, w, h * 0.62);
+  ctx.fillStyle = '#a83e44';
+  ctx.fillRect(x, y, w, h * 0.3);
+  // Crowd: heads in team colours, denser toward the middle rows.
   for (let i = 0; i < CROWD.length; i += 1) {
     const c = CROWD[i];
     ctx.fillStyle = COLOURS[i % COLOURS.length];
     ctx.beginPath();
-    ctx.arc(x + 6 + c.x * (w - 12), y + 8 + c.a * (h - 14), 2.1, 0, Math.PI * 2);
+    ctx.arc(x + 6 + c.x * (w - 12), y + 7 + c.a * (h - 13), 2.1, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // Roof on posts, with its own shadow line over the top row.
+  ctx.fillStyle = 'rgba(20,14,10,0.25)';
+  ctx.fillRect(x - 6, y - 2, w + 12, 6);
+  ctx.fillStyle = '#f7ead2';
+  ctx.fillRect(x - 6, y - 12, w + 12, 11);
+  ctx.fillStyle = '#23202b';
+  ctx.fillRect(x - 6, y - 12, w + 12, 3);
+  ctx.fillStyle = '#4a4238';
+  for (const px of [x - 2, x + w - 2]) ctx.fillRect(px, y - 2, 4, 6);
+  // Flags above the roof: poles with small team-colour pennants.
+  for (let i = 0; i < 5; i += 1) {
+    const fx = x + 14 + i * ((w - 28) / 4);
+    ctx.strokeStyle = '#3a3230';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(fx, y - 12); ctx.lineTo(fx, y - 30); ctx.stroke();
+    ctx.fillStyle = COLOURS[(i * 2 + 1) % COLOURS.length];
+    const flip = FLAG_RND() > 0.5 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(fx, y - 30);
+    ctx.lineTo(fx + 11 * flip, y - 26.5);
+    ctx.lineTo(fx, y - 23);
+    ctx.closePath(); ctx.fill();
   }
   text(ctx, 'GRANDSTAND', x + w / 2, y + h + 15, `700 11px ${FONT_UI}`, 'rgba(247,234,210,0.85)', 'center');
 }

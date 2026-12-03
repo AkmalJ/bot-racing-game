@@ -3,7 +3,7 @@
 // rail and the lost-time card both read from here, so the sector a
 // driver is "in" means the same thing on every panel.
 
-export const SECTOR_CORNERS = ['ASHFALL RISE', 'SUMMIT SWEEP', 'EMBER HAIRPIN'];
+export const SECTOR_CORNERS = ['ASHFALL RISE', 'EMBER HAIRPIN', 'CINDER SWITCH'];
 
 /** The most recent completed sector split on this timing book, or null. */
 export function lastSplit(timing) {

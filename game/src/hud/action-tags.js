@@ -1,6 +1,6 @@
 // action-tags.js — mechanic maths pinned to the action itself: a
 // small cream tag with a pointer, floating just clear of the car it
-// describes. "BRIDGE −1.08 S" sits on the bridge car, "DRIFT · TYRES
+// describes. "BRIDGE −1.25 S" sits on the bridge car, "DRIFT · TYRES
 // 62%" beside the drifting player — the number lives where it happens,
 // not in a panel across the screen.
 

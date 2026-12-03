@@ -3,7 +3,7 @@
 // apron beside it, and the three gold sector gates. Crossing the
 // chequers is what ends the lap; the drawing makes that unmissable.
 
-import { mainPath, pointAt, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
+import { mainPath, pointAt, VOLCANO, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { gates } from '../track/checkpoint-gates.js';
 import { text, textOnWorld } from './panel.js';
 import { GOLD, CREAM, FONT_UI } from './palette.js';
@@ -21,9 +21,13 @@ export function drawStartLine(ctx) {
     }
   }
   ctx.restore();
-  // FINISH board on the apron, clear of the road.
-  const fx = start.x - 92;
-  const fy = start.y + 34;
+  // FINISH board on the apron, clear of the road: offset from the line
+  // along whichever lateral direction points away from the volcano.
+  let ox = -start.dy;
+  let oy = start.dx;
+  if ((start.x + ox - VOLCANO.x) * ox + (start.y + oy - VOLCANO.y) * oy < 0) { ox = -ox; oy = -oy; }
+  const fx = start.x + ox * 82;
+  const fy = start.y + oy * 82 + 10;
   ctx.fillStyle = '#23202b';
   ctx.fillRect(fx - 44, fy - 13, 88, 24);
   text(ctx, 'FINISH', fx, fy + 5, `800 14px ${FONT_UI}`, CREAM, 'center');
