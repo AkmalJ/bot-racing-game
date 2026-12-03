@@ -13,6 +13,7 @@ const CROWD = scatter(7, 210, 0, 0, 1, 1);
 /** The stand's footprint, shared with the shadow pass. */
 export const GRANDSTAND = { x: 306, y: 642, w: 176, h: 44 };
 const COLOURS = ['#ffd23f', '#ef476f', '#4cc9f0', '#06d6a0', '#f7ead2', '#f77f00'];
+const GOLD_FLAG = '#f2c14e';
 const FLAG_RND = mulberry32(31);
 
 export function drawGrandstand(ctx) {
@@ -93,5 +94,44 @@ export function drawGrandstand(ctx) {
     ctx.closePath(); ctx.fill();
   }
   text(ctx, 'GRANDSTAND', x + w / 2, y + h + 15, `700 11px ${FONT_UI}`, 'rgba(247,234,210,0.85)', 'center');
+  ctx.restore();
+}
+
+const HAIRPIN_CROWD = scatter(19, 74, 0, 0, 1, 1);
+/** The hairpin stand's footprint: a smaller two-tier stand on the
+ *  infield hill west of the Serpent, facing the Ember Hairpin. */
+export const HAIRPIN_STAND = { x: 888, y: 362, w: 76, h: 27 };
+
+export function drawHairpinStand(ctx) {
+  const { x, y, w, h } = HAIRPIN_STAND;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.1 + tiltFor(x, y, 0.008));
+  // Paper shadow, two seating tiers, the dotted crowd.
+  ctx.fillStyle = 'rgba(30,19,10,0.24)';
+  ctx.beginPath(); ctx.ellipse(4, h / 2 + 7, w / 2, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7e2a30';
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.fillStyle = '#a83e44';
+  ctx.fillRect(-w / 2, -h / 2, w, h * 0.45);
+  for (let i = 0; i < HAIRPIN_CROWD.length; i += 1) {
+    const c = HAIRPIN_CROWD[i];
+    ctx.fillStyle = COLOURS[(i * 5 + 1) % COLOURS.length];
+    ctx.beginPath();
+    ctx.arc(-w / 2 + 5 + c.x * (w - 10), -h / 2 + 5 + c.a * (h - 9), 1.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // A little roof on two posts and one flag.
+  ctx.fillStyle = '#f7ead2';
+  ctx.fillRect(-w / 2 - 3, -h / 2 - 8, w + 6, 7);
+  ctx.fillStyle = '#23202b';
+  ctx.fillRect(-w / 2 - 3, -h / 2 - 8, w + 6, 2.4);
+  ctx.strokeStyle = '#3a3230';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(w / 2 - 6, -h / 2 - 8); ctx.lineTo(w / 2 - 6, -h / 2 - 19); ctx.stroke();
+  ctx.fillStyle = GOLD_FLAG;
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 6, -h / 2 - 19); ctx.lineTo(w / 2 + 4, -h / 2 - 16.5); ctx.lineTo(w / 2 - 6, -h / 2 - 14);
+  ctx.closePath(); ctx.fill();
   ctx.restore();
 }

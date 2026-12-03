@@ -14,7 +14,7 @@ import { gelSquiggle } from './paper.js';
  *  most of it; what survives is the sea's glitter. */
 export function drawSeaSparkle(ctx) {
   const rnd = mulberry32(5150);
-  for (let i = 0; i < 130; i += 1) {
+  for (let i = 0; i < 195; i += 1) {
     gelSquiggle(ctx, -20 + rnd() * 1320, -20 + rnd() * 740, 6 + rnd() * 8, (rnd() - 0.5) * 0.6, 5200 + i, 0.34, 1.4);
   }
 }
@@ -35,5 +35,11 @@ export function drawFoam(ctx) {
     const x = p.x + dx * r;
     const y = p.y + dy * r;
     gelSquiggle(ctx, x, y, 10 + rnd() * 9, Math.atan2(dy, dx) + Math.PI / 2, 5300 + (k += 1), 0.65, 1.8);
+    // A second, fainter broken line further out: the swell behind
+    // the foam, so the shore water reads in clusters, not one ring.
+    if (rnd() < 0.55) {
+      const r2 = r + 13 + rnd() * 9;
+      gelSquiggle(ctx, p.x + dx * r2, p.y + dy * r2, 8 + rnd() * 8, Math.atan2(dy, dx) + Math.PI / 2, 5600 + k, 0.4, 1.5);
+    }
   }
 }

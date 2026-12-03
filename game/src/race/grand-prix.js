@@ -27,6 +27,7 @@ import {
   createPitState, wantsStop, enterPit, pitTransition, pitStopTick, completeStop,
   inPitLane, boxCentreX, PLAYER_BOX, PIT_ENTRY_FRAC, PIT_SPEED, PIT_STOP_SECONDS,
 } from '../sim/pit-strategy.js';
+import { createVents, ventPushAt } from '../sim/steam-vents.js';
 
 export const DRIVERS = [
   { name: 'YOU', color: '#ffd23f', dark: '#8a6414', ai: false },
@@ -57,6 +58,7 @@ function makeCar(driverIndex, gridSlot) {
     boost: 0, offTrack: false, drifting: false, onBridge: false,
     finished: false, finishTime: null,
     stops: 0, lastStopLap: null, spin: 0, pit: createPitState(),
+    pitSeconds: null, pitClock: 0, pitServed: false, pitInSystem: false,
     skill: 0.94 + ((driverIndex * 37) % 10) / 90,
     lastMistake: null,
   };
@@ -69,6 +71,7 @@ export function createRace(seed) {
     message: '', messageUntil: 0, seed: seed || 7,
     weather: createWeather('clear'), ashParts: null,
     lava: createLava(), eruption: createEruption(seed || 7),
+    vents: createVents(seed || 7),
     events: [],
   };
 }
@@ -92,10 +95,28 @@ function handleTiming(race, car, event) {
   }
 }
 
+/**
+ * The pit stopwatch: while a car is inside the pit system (in the
+ * lane, or standing at its box) the clock runs; when it leaves with
+ * a stop served, the total becomes its recorded pit time — the
+ * number the classification's PIT TIME column prints.
+ */
+function pitClockTick(car, dt, inSystem) {
+  if (inSystem) {
+    if (!car.pitInSystem) { car.pitClock = 0; car.pitServed = false; car.pitInSystem = true; }
+    car.pitClock += dt;
+  } else if (car.pitInSystem) {
+    if (car.pitServed) car.pitSeconds = car.pitClock;
+    car.pitInSystem = false;
+    car.pitClock = 0;
+  }
+}
+
 function stepPlayerCar(race, car, input, dt, fx) {
   const level = lavaLevelForLap(car.timing.lap);
   // Parked at the box: the stopwatch runs, nothing else does.
   if (car.pit.mode === 'stop') {
+    pitClockTick(car, dt, true);
     car.speed = 0;
     car.pit.timer -= dt;
     if (car.pit.timer <= 0) {
@@ -135,6 +156,13 @@ function stepPlayerCar(race, car, input, dt, fx) {
   // The flood is real water over the apex: it drags at the car.
   const flooded = !onBridge && inFlood(frac, level) && nearMain.dist < TRACK_HALF_WIDTH + 6;
   if (flooded) car.speed -= car.speed * 0.45 * dt;
+  // A puffing steam vent shoves the car sideways in world space —
+  // the steam does not care which line the driver chose.
+  const ventPush = ventPushAt(race.vents, car.x, car.y, race.time);
+  if (ventPush.strength > 0) {
+    car.x += ventPush.x * dt;
+    car.y += ventPush.y * dt;
+  }
   // The pit lane: slow down, and hold ↓ at your box to stop.
   const lane = !onBridge && inPitLane(frac, nearMain.lateral);
   if (lane) {
@@ -152,6 +180,7 @@ function stepPlayerCar(race, car, input, dt, fx) {
       car.pit.hold = 0;
     }
   }
+  pitClockTick(car, dt, lane);
   wearStep(car.tyres, dt, { drifting: car.drifting, offTrack: car.offTrack, onBridge, lavaLevel: level });
   if (padAt(frac) >= 0 && Math.abs(car.speed) > 60) car.boost = Math.max(car.boost, BOOST_SECONDS);
   handleTiming(race, car, timingStep(car.timing, car.progress, race.time));
@@ -170,6 +199,7 @@ function stepPlayerCar(race, car, input, dt, fx) {
 function stepAICar(race, car, dt) {
   const level = lavaLevelForLap(car.timing.lap);
   const frac = car.progress - Math.floor(car.progress);
+  if (car.pit.mode !== 'none') car.pitClock += dt;
   if (car.pit.mode === 'stop') {
     pitStopTick(car, dt);
     handleTiming(race, car, timingStep(car.timing, car.progress, race.time));
@@ -189,10 +219,24 @@ function stepAICar(race, car, dt) {
   if (car.pit.mode !== 'none') {
     stepAI(car, race.player.progress, dt, race.weather.grip, { speedCap: PIT_SPEED });
     pitTransition(car);
+    if (car.pit.mode === 'none' && car.pitServed) {
+      car.pitSeconds = car.pitClock;
+      car.pitServed = false;
+    }
   } else {
     maybeSwapRoute(car);
     const flooded = car.path === mainPath && inFlood(frac, level);
-    stepAI(car, race.player.progress, dt, race.weather.grip, { floodFactor: flooded ? FLOOD_PACE_FACTOR : 1 });
+    // A puffing vent bends an AI car's line and costs it a little
+    // pace: the push projected onto the path's lateral axis.
+    const ventPush = ventPushAt(race.vents, car.x, car.y, race.time);
+    let ventOpts = {};
+    if (ventPush.strength > 0) {
+      const pos = pointAt(car.path, car.s);
+      const latShift = Math.max(-18, Math.min(18,
+        (ventPush.x * -pos.dy + ventPush.y * pos.dx) * 0.32));
+      ventOpts = { ventFactor: 1 - 0.16 * ventPush.strength, latShift };
+    }
+    stepAI(car, race.player.progress, dt, race.weather.grip, { floodFactor: flooded ? FLOOD_PACE_FACTOR : 1, ...ventOpts });
     if (padAt(frac) >= 0) car.boost = Math.max(car.boost, BOOST_SECONDS);
   }
   const onBridge = car.path === shortcutPath

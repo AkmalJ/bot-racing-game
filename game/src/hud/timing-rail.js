@@ -30,6 +30,7 @@ export function drawTimingRail(ctx, race) {
   const p = race.player;
   // Tower.
   text(ctx, 'TIMING TOWER', x0 + 16, 94, `800 13px ${FONT_UI}`, RED);
+  text(ctx, 'TYRE', 1210, 94, `800 11px ${FONT_UI}`, INK_SOFT, 'right');
   text(ctx, 'GAP', 1264, 94, `800 11px ${FONT_UI}`, INK_SOFT, 'right');
   const rows = towerRows(race.cars);
   rows.forEach((row, i) => {
@@ -41,7 +42,18 @@ export function drawTimingRail(ctx, race) {
     ctx.fillStyle = row.car.color;
     ctx.fillRect(x0 + 16, y - 11, 11, 11);
     ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(x0 + 16, y - 11, 11, 11);
-    text(ctx, `${row.pos} ${row.car.name}`, x0 + 34, y, `${row.car === p ? '800' : '600'} 14px ${FONT_UI}`, INK);
+    // The compound dot: blue for the COOL set, a hollow ring for
+    // the standard — the tower reads compound at a glance.
+    if (row.car.tyres.cool) {
+      ctx.fillStyle = '#4cc9f0';
+      ctx.beginPath(); ctx.arc(x0 + 35, y - 5, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+    } else {
+      ctx.strokeStyle = INK_SOFT; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(x0 + 35, y - 5, 3.6, 0, Math.PI * 2); ctx.stroke();
+    }
+    text(ctx, `${row.pos} ${row.car.name}`, x0 + 46, y, `${row.car === p ? '800' : '600'} 14px ${FONT_UI}`, INK);
+    text(ctx, `${Math.round(row.car.tyres.wear)}%`, 1210, y, `600 11px ${FONT_UI}`, INK_SOFT, 'right');
     text(ctx, row.gap === null ? 'LEADER' : formatGap(row.gap), 1264, y, `600 12px ${FONT_UI}`, INK_SOFT, 'right');
   });
   // Sector book.

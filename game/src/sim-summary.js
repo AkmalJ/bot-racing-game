@@ -62,14 +62,14 @@ export const SIM_SUMMARY = {
       "ORIN"
     ],
     "finishTimes": {
-      "YOU": 53.167,
+      "YOU": 53.117,
       "VESK": 48.717,
       "ORIN": 54.183,
-      "TALO": 40.333,
+      "TALO": 40.367,
       "MIRA": 50.1,
-      "JUNIPER": 53.317,
-      "SOLA": 52.783,
-      "BRAM": 43.717
+      "JUNIPER": 53.35,
+      "SOLA": 52.817,
+      "BRAM": 43.783
     },
     "stops": {
       "YOU": 1,

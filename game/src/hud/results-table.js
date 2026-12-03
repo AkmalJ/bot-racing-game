@@ -9,32 +9,42 @@ import { formatTime } from '../race/lap-timing.js';
 import { tyreLabel } from '../physics/tyre-wear.js';
 
 export function drawClassification(ctx, rows, player, x, y, w) {
-  const h = 52 + rows.length * 38 + 24;
+  const h = 52 + rows.length * 35 + 52;
   panel(ctx, x, y, w, h);
   text(ctx, 'FINAL CLASSIFICATION — EMBER GP', x + 20, y + 33, `800 17px ${FONT_DISPLAY}`, INK);
   text(ctx, 'ROUND 5', x + w - 20, y + 33, `800 12px ${FONT_UI}`, RED, 'right');
   // Column headers, aligned to the columns they name.
-  text(ctx, 'TIME', x + 272, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
-  text(ctx, 'GAP', x + 352, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
-  text(ctx, 'STOPS', x + 408, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'center');
+  text(ctx, 'TIME', x + 250, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
+  text(ctx, 'GAP', x + 318, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
+  text(ctx, 'STOPS', x + 362, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'center');
+  text(ctx, 'PIT TIME', x + 448, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
   text(ctx, 'BEST · TYRES HOME', x + w - 20, y + 52, `800 9.5px ${FONT_UI}`, INK_SOFT, 'right');
   rows.forEach((row, i) => {
-    const ry = y + 76 + i * 38;
+    const ry = y + 72 + i * 35;
     if (row.car === player) {
       ctx.fillStyle = 'rgba(242,193,78,0.5)';
-      rr(ctx, x + 10, ry - 25, w - 20, 36, 7); ctx.fill();
+      rr(ctx, x + 10, ry - 24, w - 20, 34, 7); ctx.fill();
     }
     ctx.fillStyle = row.car.color;
-    rr(ctx, x + 20, ry - 22, 25, 25, 5); ctx.fill();
+    rr(ctx, x + 20, ry - 21, 24, 24, 5); ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
-    text(ctx, String(row.pos), x + 32.5, ry - 4, `800 15px ${FONT_UI}`, INK, 'center');
+    text(ctx, String(row.pos), x + 32, ry - 4, `800 15px ${FONT_UI}`, INK, 'center');
     text(ctx, row.car.name, x + 56, ry, `800 18px ${FONT_UI}`, INK);
     if (i === 0) text(ctx, 'WINNER', x + 56, ry + 15, `800 10px ${FONT_UI}`, RED);
-    text(ctx, row.timeLabel, x + 272, ry, `700 16.5px ${FONT_UI}`, INK, 'right');
-    text(ctx, row.gapLabel, x + 352, ry, `600 14.5px ${FONT_UI}`, INK_SOFT, 'right');
-    text(ctx, row.car.stops > 0 ? `${row.car.stops} · L${row.car.lastStopLap}` : '—', x + 408, ry, `700 14.5px ${FONT_UI}`, INK, 'center');
+    text(ctx, row.timeLabel, x + 250, ry, `700 16.5px ${FONT_UI}`, INK, 'right');
+    text(ctx, row.gapLabel, x + 318, ry, `600 14.5px ${FONT_UI}`, INK_SOFT, 'right');
+    text(ctx, row.car.stops > 0 ? `${row.car.stops} · L${row.car.lastStopLap}` : '—', x + 362, ry, `700 14.5px ${FONT_UI}`, INK, 'center');
+    text(ctx, row.car.pitSeconds != null ? `${row.car.pitSeconds.toFixed(2)} S` : '—', x + 448, ry, `600 14.5px ${FONT_UI}`, INK_SOFT, 'right');
     text(ctx, `BEST ${formatTime(row.car.timing.bestLap)} · TYRES ${tyreLabel(row.car.tyres)}`, x + w - 20, ry, `600 12.5px ${FONT_UI}`, INK_SOFT, 'right');
   });
+  // The footer: the race's fastest lap, named and timed — the one
+  // honour the classification itself doesn't show.
+  const fy = y + 72 + rows.length * 35 + 16;
+  ctx.fillStyle = 'rgba(35,32,43,0.2)';
+  ctx.fillRect(x + 20, fy - 16, w - 40, 2);
+  const fastest = rows.reduce((acc, row) => (row.car.timing.bestLap < acc.car.timing.bestLap ? row : acc), rows[0]);
+  text(ctx, `FASTEST LAP — ${fastest.car.name} ${formatTime(fastest.car.timing.bestLap)}`, x + 20, fy + 8, `800 12.5px ${FONT_UI}`, RED);
+  text(ctx, 'PIT TIME = LANE IN → LANE OUT', x + w - 20, fy + 8, `700 10.5px ${FONT_UI}`, INK_SOFT, 'right');
   return h;
 }
 

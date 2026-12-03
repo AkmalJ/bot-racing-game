@@ -29,6 +29,15 @@ export function deckHeatRate(level) {
   return DECK_HEAT_TABLE[Math.min(MAX_LAVA_LEVEL, Math.max(0, level))];
 }
 
+/** The volcano's pressure as a percentage of its worst: the level's
+ *  deck heat rate against the lap-5 peak (5.2/13.6 → 38%, …, 100%).
+ *  The top bar quotes it beside the lava level so the rising threat
+ *  reads as a single number. */
+export function lavaPressurePct(level) {
+  const peak = DECK_HEAT_TABLE[DECK_HEAT_TABLE.length - 1];
+  return Math.round((deckHeatRate(level) / peak) * 100);
+}
+
 /**
  * The flood window at a level: null before lap 4, then a lap-fraction
  * range centred on Cinder Switch that widens as the lava climbs.

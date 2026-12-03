@@ -6,7 +6,7 @@
 // chequered flag on its pole at the finish. None of it touches the
 // tarmac; all of it says people race here every week.
 
-import { mainPath, pointAt, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
+import { mainPath, pointAt, TRACK_HALF_WIDTH, VOLCANO } from '../track/circuit-shape.js';
 import { text } from './panel.js';
 import { FONT_UI, GOLD } from './palette.js';
 import { tape, tiltFor } from './paper.js';
@@ -15,6 +15,58 @@ import { mulberry32 } from './rng.js';
 function at(frac, lat) {
   const p = pointAt(mainPath, frac * mainPath.length);
   return { x: p.x + -p.dy * lat, y: p.y + p.dx * lat };
+}
+
+/** The infield side of a path point: whichever normal points at
+ *  the volcano. Tyre walls and infield furniture key off this, so
+ *  they hug the inside of any corner without hand-tuned signs. */
+function infieldPoint(frac, dist) {
+  const p = pointAt(mainPath, frac * mainPath.length);
+  const a = { x: p.x + -p.dy * dist, y: p.y + p.dx * dist };
+  const b = { x: p.x - -p.dy * dist, y: p.y - p.dx * dist };
+  const da = Math.hypot(a.x - VOLCANO.x, a.y - VOLCANO.y);
+  const db = Math.hypot(b.x - VOLCANO.x, b.y - VOLCANO.y);
+  return da < db ? a : b;
+}
+
+/** One painted tyre of a wall, lying flat the way walls are built. */
+function wallTyre(ctx, x, y, red, seed) {
+  const rnd = mulberry32(seed);
+  const ox = (rnd() - 0.5) * 1.8;
+  ctx.fillStyle = 'rgba(15,12,8,0.28)';
+  ctx.beginPath(); ctx.ellipse(x + ox + 1.5, y + 2.5, 9, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = red ? '#c23b31' : '#d8d2c2';
+  ctx.beginPath(); ctx.ellipse(x + ox, y, 9.2, 5, (rnd() - 0.5) * 0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(20,16,14,0.85)';
+  ctx.beginPath(); ctx.ellipse(x + ox, y, 4.2, 2.1, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+/** A tyre wall along the inside of a corner: a run of single tyres
+ *  following the road's own curve, just off the tarmac's edge. */
+function tyreWall(ctx, f0, f1, seedBase) {
+  const step = 8.5 / mainPath.length;
+  let i = 0;
+  for (let f = f0; f <= f1; f += step) {
+    const p = infieldPoint(f, TRACK_HALF_WIDTH + 9);
+    wallTyre(ctx, p.x, p.y, i % 2 === 0, seedBase + i * 7);
+    i += 1;
+  }
+}
+
+/** A lone flag pole with a team-colour pennant, snapping in the
+ *  same breeze as the marshal flags. */
+function flagPole(ctx, x, y, color) {
+  ctx.fillStyle = 'rgba(15,12,8,0.28)';
+  ctx.fillRect(x + 2, y - 1, 10, 3);
+  ctx.strokeStyle = '#2c2622';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.lineTo(x, y - 27); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 27);
+  ctx.lineTo(x + 12, y - 23.5);
+  ctx.lineTo(x, y - 20);
+  ctx.closePath(); ctx.fill();
 }
 
 /** Where the shadow-casting furniture stands, shared with the shadow
@@ -139,6 +191,23 @@ export function drawTrackside(ctx) {
   p = at(0.83, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'MAGMA TYRES', '#d64541', 1);
   p = at(0.86, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'EMBER OIL', GOLD, 2);
   p = at(0.895, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'LAVA COLA', '#4cc9f0', 3);
+  // The north straight's shore carries its own row of boards, and
+  // the west climb and the run to Bridge Landing get one each —
+  // the straights are where a sponsor wants to be seen.
+  p = at(0.295, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'BASALT BANK', '#2ec4b6', 4);
+  p = at(0.325, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'CINDER COFFEE', '#c23b31', 5);
+  p = at(0.355, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'EMBER OIL', GOLD, 6);
+  p = at(0.16, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'LAVA COLA', '#4cc9f0', 7);
+  p = at(0.80, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'MAGMA TYRES', '#d64541', 8);
+  // Tyre walls on the insides of the three corners that bite:
+  // Cinder Bend (stopping before the steam vent's ground), the
+  // Ember Hairpin, and the flooded Cinder Switch.
+  tyreWall(ctx, 0.040, 0.064, 7100);
+  tyreWall(ctx, 0.558, 0.594, 7200);
+  tyreWall(ctx, 0.652, 0.698, 7300);
+  // Flag poles: gold over the Summit shore, red on the Split's infield.
+  p = at(0.341, -(out + 2)); flagPole(ctx, p.x, p.y, GOLD);
+  p = at(0.483, out + 2); flagPole(ctx, p.x, p.y, '#d64541');
   // The chequered flag, infield side of the finish line.
   p = at(0.0, out - 3);
   finishFlag(ctx, p.x, p.y);

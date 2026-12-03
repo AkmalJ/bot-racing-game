@@ -18,9 +18,11 @@ import { towTarget } from './feel/slipstream.js';
 import { createCup, addResult, standingsTable } from './cup/standings.js';
 import { pointsFor } from './cup/points-table.js';
 import {
-  deckHeatRate, bridgeSavingAtLevel, floodMetres,
+  deckHeatRate, bridgeSavingAtLevel, floodMetres, lavaPressurePct,
 } from './sim/lava-rise.js';
-import { stageEruption, ROCK_COUNT, ROCK_TYRE_DAMAGE, TELEGRAPH_SECONDS } from './sim/eruption.js';
+import { ventActivity } from './sim/steam-vents.js';
+import { COOL_BURN_FACTOR } from './physics/tyre-wear.js';
+import { stageEruption, ROCK_COUNT, ROCK_TYRE_DAMAGE, TELEGRAPH_SECONDS, ASH_SECONDS } from './sim/eruption.js';
 import { runExhibitionRace } from './sim/exhibition-race.js';
 import { strategyStory } from './race/strategy-story.js';
 
@@ -77,6 +79,15 @@ export function stageShot(n, race, smoke) {
     // under it, and the player (stopped lap 3, on COOL tyres) is
     // chasing MIRA through the water for the last podium place.
     baseRace(race, 44.62);
+    // The player is staged right beside the Cinder Switch steam
+    // vent — advance the clock to the first moment that vent is
+    // puffing hard, so the frame catches the shove itself.
+    {
+      const vent = race.vents.list[2];
+      for (let dt = 0; dt <= 14; dt += 0.05) {
+        if (ventActivity(vent, race.time + dt) >= 0.85) { race.time += dt; break; }
+      }
+    }
     race.lava.level = 4;
     race.eruption.phase = 'done';
     race.eruption.firedLap = 4;
@@ -121,12 +132,13 @@ export function stageShot(n, race, smoke) {
         { x: player.x, y: player.y - 26, dx: -78, head: 'COOL TYRES · 74%', sub: 'stopped lap 3 · deck burn ×0.55' },
         { x: ahead.x, y: ahead.y - 26, dx: -128, dy: 56, head: `MIRA ${formatGap(gap)} AHEAD`, sub: 'in the flood · pace ×0.78' },
         { x: 1087, y: 537, dx: 208, dy: -168, head: 'FLOODING · GRIP −25%', sub: `${floodMetres(level)} m of lava over the apex` },
+        { x: 1039, y: 467, dx: -235, dy: -95, head: 'STEAM VENT', sub: 'the puff shoves you wide' },
       ],
       cards: [
-        { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: `lap 5: deck ${deckHeatRate(level).toFixed(1)}%/s · the switch is flooded` },
-        { kicker: 'NEAREST RIVAL', head: `MIRA ${formatGap(gap)} AHEAD`, sub: tow ? `slipstream in ${Math.max(0, Math.round((tow.dist - 46) * 3.4))} m at ${kmh(player)} km/h` : 'she is in the flood — closing at full pace' },
-        { kicker: 'FLOOD · PHYSICS', head: 'GRIP −25% IN THE FLOOD', sub: `${floodMetres(level)} m of lava over the apex · lap 5 of 5` },
-        { kicker: 'YOUR STOP', head: 'LAP-3 STOP · COOL COMPOUND', sub: 'fresh tyres while the deck was 9.0%/s' },
+        { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: `lap 5: deck ${deckHeatRate(level).toFixed(1)}%/s · the switch is flooded`, sub2: `lava pressure ${lavaPressurePct(level)}% — the highest it gets` },
+        { kicker: 'NEAREST RIVAL', head: `MIRA ${formatGap(gap)} AHEAD`, sub: tow ? `slipstream in ${Math.max(0, Math.round((tow.dist - 46) * 3.4))} m at ${kmh(player)} km/h` : 'she is in the flood — closing at full pace', sub2: `closing at ${((kmh(player) - kmh(ahead)) / 3.6).toFixed(1)} m/s — same water, more pace` },
+        { kicker: 'FLOOD · PHYSICS', head: 'GRIP −25% IN THE FLOOD', sub: `${floodMetres(level)} m of lava over the apex · lap 5 of 5`, sub2: `the bridge saves ${saving.toFixed(2)} s tonight` },
+        { kicker: 'YOUR STOP', head: 'LAP-3 STOP · COOL COMPOUND', sub: 'fresh tyres while the deck was 9.0%/s', sub2: `cool deck burn ${deckHeatRate(level).toFixed(1)} → ${(deckHeatRate(level) * COOL_BURN_FACTOR).toFixed(1)}%/s` },
       ],
     };
   }
@@ -195,6 +207,9 @@ export function stageShot(n, race, smoke) {
     if (incoming) {
       tags.push({ x: incoming.x, y: incoming.y, dx: 96, dy: -64, head: 'INCOMING', sub: 'get out of the circle' });
     }
+    // The flood is already creeping over the Switch on lap 4 —
+    // tag it where it lies, clear of SOLA's car on the main road.
+    tags.push({ x: 1085, y: 555, dx: 130, dy: -30, head: 'THE SWITCH IS FLOODING', sub: `${floodMetres(level)} m under lava · grip −25%` });
     return {
       screen: 'race',
       rail: true,
@@ -205,10 +220,10 @@ export function stageShot(n, race, smoke) {
       },
       tags,
       cards: [
-        { kicker: 'ONE RULE', head: 'WHEN IT ERUPTS, GET OUT', sub: 'the circles show where the rocks land' },
-        { kicker: 'ERUPTION', head: `${ROCK_COUNT} ROCKS · SECTOR 2`, sub: `a hit = spin + −${ROCK_TYRE_DAMAGE}% tyres · ash −8% grip after` },
-        { kicker: 'DECK · LAP 4', head: `BURNS ${deckHeatRate(level).toFixed(1)}%/S`, sub: `bridge saves ${saving.toFixed(2)} s · the long way is flooded` },
-        { kicker: 'STRATEGY', head: 'VESK STOPPED LAP 3', sub: 'cool ×0.55 · TALO no-stop: 52% and burning' },
+        { kicker: 'ONE RULE', head: 'WHEN IT ERUPTS, GET OUT', sub: 'the circles show where the rocks land', sub2: `telegraph ${TELEGRAPH_SECONDS} s · ash cloud ${ASH_SECONDS} s` },
+        { kicker: 'ERUPTION', head: `${ROCK_COUNT} ROCKS · SECTOR 2`, sub: `a hit = spin + −${ROCK_TYRE_DAMAGE}% tyres · ash −8% grip after`, sub2: 'VESK took one on the deck — tyres 58%' },
+        { kicker: 'DECK · LAP 4', head: `BURNS ${deckHeatRate(level).toFixed(1)}%/S`, sub: `bridge saves ${saving.toFixed(2)} s · the long way is flooded`, sub2: `cool compound pays ${(deckHeatRate(level) * COOL_BURN_FACTOR).toFixed(1)}%/s up here` },
+        { kicker: 'STRATEGY', head: 'VESK STOPPED LAP 3', sub: 'cool ×0.55 · TALO no-stop: 52% and burning', sub2: 'you stopped lap 3 too — same cool ×0.55' },
       ],
     };
   }
@@ -236,6 +251,7 @@ export function stageShot(n, race, smoke) {
     car.tyres.cool = src.tyres.cool;
     car.stops = src.stops;
     car.lastStopLap = src.lastStopLap;
+    car.pitSeconds = src.pitSeconds;
     car.finished = true;
     car.finishTime = src.finishTime;
     car.speed = 120 - i * 6;

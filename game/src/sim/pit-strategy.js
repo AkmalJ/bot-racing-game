@@ -126,6 +126,9 @@ export function enterPit(car) {
   car.path = pitPath;
   car.s = sForMainS(pitPath, ms);
   car.pit.mode = 'in';
+  // The pit stopwatch starts at the lane entry line.
+  car.pitClock = 0;
+  car.pitServed = false;
 }
 
 /** The stop itself: fresh tyres, COOL compound, one more on the count. */
@@ -136,6 +139,7 @@ export function completeStop(car) {
   car.lastStopLap = car.timing.lap;
   car.pit.planUsed += 1;
   car.pit.mode = 'out';
+  car.pitServed = true;
 }
 
 /**

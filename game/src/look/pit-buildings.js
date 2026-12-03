@@ -9,12 +9,43 @@ import { text } from './panel.js';
 import { CREAM, FONT_UI } from './palette.js';
 import { tiltFor } from './paper.js';
 
+const BUNTING_COLOURS = ['#ef476f', '#ffd23f', '#4cc9f0', '#06d6a0', '#f77f00'];
+
+/** Bunting strung across the pit lane on two poles south of the
+ *  boxes: race-day dressing over the lane the stops are made in. */
+function drawLaneBunting(ctx) {
+  const y = 552;
+  ctx.strokeStyle = '#3a3230';
+  ctx.lineWidth = 2;
+  for (const px of [592, 840]) {
+    ctx.beginPath(); ctx.moveTo(px, y + 12); ctx.lineTo(px, y - 4); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(40,30,24,0.6)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(592, y - 4);
+  ctx.quadraticCurveTo(716, y + 12, 840, y - 4);
+  ctx.stroke();
+  for (let i = 0; i < 13; i += 1) {
+    const f = (i + 0.5) / 13;
+    const bx = 592 + (840 - 592) * f;
+    const by = y - 4 + Math.sin(f * Math.PI) * 8.5;
+    ctx.fillStyle = BUNTING_COLOURS[i % BUNTING_COLOURS.length];
+    ctx.beginPath();
+    ctx.moveTo(bx - 4, by);
+    ctx.lineTo(bx + 4, by);
+    ctx.lineTo(bx, by + 7);
+    ctx.closePath(); ctx.fill();
+  }
+}
+
 const ROOFS = ['#ef476f', '#4cc9f0', '#ffd23f', '#06d6a0'];
 const CREWS = [3, 2, 4, 2]; // silhouettes per box
 /** The four boxes' footprints, shared with the shadow pass. */
 export const PIT_BOXES = ROOFS.map((_, i) => ({ x: 600 + i * 58, y: 522, w: 50, h: 26 }));
 
 export function drawPitBuildings(ctx, withText) {
+  drawLaneBunting(ctx);
   const y = 522;
   if (withText) text(ctx, 'PIT LANE · CREWS READY', 716, y - 12, `700 12px ${FONT_UI}`, CREAM, 'center');
   for (let i = 0; i < 4; i += 1) {
