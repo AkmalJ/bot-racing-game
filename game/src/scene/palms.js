@@ -5,6 +5,7 @@
 // the shore aprons, never on the road.
 
 import { mulberry32 } from '../look/rng.js';
+import { clusterSpeckle } from '../look/paint.js';
 
 const PALMS = [
   [350, 430], [445, 478], [640, 455], [760, 470], [150, 350], [300, 95],
@@ -20,10 +21,15 @@ export const TREES = PALMS.map(([x, y]) => ({
 }));
 
 export function drawPalms(ctx) {
-  for (const t of TREES) {
+  TREES.forEach((t, i) => {
     const { x, y, s } = t;
     // (The palm's long dusk shadow is drawn by the shadow pass in
     // look/long-shadows.js, before the grove itself.)
+    // Ground litter at the base: a stippled ring of multi-green
+    // scrub and fallen-frond flecks, so the palm grows out of
+    // painted ground instead of sitting on a flat fill.
+    clusterSpeckle(ctx, 2100 + i * 17, { x: x - 15 * s, y: y - 4 * s, w: 30 * s, h: 14 * s }, 3, 7,
+      ['74,96,40', '96,116,52', '52,74,32', '140,124,70'], 0.7, 1.7, 9 * s, 0.5);
     // Trunk, leaning with the palm's own lean.
     ctx.strokeStyle = '#6e4a33';
     ctx.lineWidth = 4.4 * s;
@@ -63,5 +69,5 @@ export function drawPalms(ctx) {
     ctx.fillStyle = '#543822';
     ctx.beginPath(); ctx.arc(topX - 3 * s, topY + 3 * s, 3 * s, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(topX + 3 * s, topY + 4 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
-  }
+  });
 }

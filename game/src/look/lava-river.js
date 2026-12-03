@@ -5,8 +5,9 @@
 // over it. The cooling crust plates live in lava-crust.js.
 
 import { LAVA_RIVER } from '../track/circuit-shape.js';
-import { drawLavaPool, drawCrust } from './lava-crust.js';
+import { drawLavaPool, drawCrust, drawBasaltBanks } from './lava-crust.js';
 import { glowPool } from './light-glow.js';
+import { mulberry32 } from './rng.js';
 
 function riverPath(ctx) {
   ctx.beginPath();
@@ -19,6 +20,9 @@ export function drawLavaRiver(ctx, t, level = 0) {
   // The river swells as the lava rises: every stroke widens and the
   // core brightens a step with each level (sim/lava-rise.js).
   const swell = 1 + level * 0.16;
+  // The cracked basalt banks first: the melt runs through a field
+  // of dark plates, not over bare dirt (look/lava-crust.js).
+  drawBasaltBanks(ctx);
   // Heat glow spilling onto the banks, widest at the source.
   for (const [w, c] of [[64, 'rgba(255,90,10,0.10)'], [46, 'rgba(255,110,16,0.14)']]) {
     riverPath(ctx);
@@ -29,6 +33,24 @@ export function drawLavaRiver(ctx, t, level = 0) {
   for (const [w, c] of [[34, '#6e2006'], [25, '#c24e0a'], [15, '#ff7d16'], [6, '#ffd23f']]) {
     riverPath(ctx);
     ctx.strokeStyle = c; ctx.lineWidth = w * swell; ctx.stroke();
+  }
+  // Brightness banding along the flow: no stretch of real lava is
+  // one temperature — seeded reaches run brighter or duller as the
+  // current folds fresh melt over cooling skin.
+  const brnd = mulberry32(777001);
+  for (let i = 0; i < LAVA_RIVER.length - 1; i += 1) {
+    const [ax, ay] = LAVA_RIVER[i];
+    const [bx, by] = LAVA_RIVER[i + 1];
+    for (let s = 0; s < 3; s += 1) {
+      const u0 = s / 3;
+      const u1 = (s + 1) / 3;
+      ctx.beginPath();
+      ctx.moveTo(ax + (bx - ax) * u0, ay + (by - ay) * u0);
+      ctx.lineTo(ax + (bx - ax) * u1, ay + (by - ay) * u1);
+      ctx.strokeStyle = brnd() > 0.5 ? 'rgba(255,175,70,0.10)' : 'rgba(110,28,0,0.13)';
+      ctx.lineWidth = 15 * swell;
+      ctx.stroke();
+    }
   }
   // The spread pool mid-infield, over the body's west reach.
   drawLavaPool(ctx, t);

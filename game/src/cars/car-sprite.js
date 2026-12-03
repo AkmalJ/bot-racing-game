@@ -7,6 +7,7 @@
 import { liveryFor } from './liveries.js';
 import { rr, text } from '../look/panel.js';
 import { GOLD, INK, FONT_UI } from '../look/palette.js';
+import { mulberry32 } from '../look/rng.js';
 
 export function drawCar(ctx, car, isPlayer) {
   ctx.save();
@@ -43,6 +44,25 @@ export function drawCar(ctx, car, isPlayer) {
   if (liv.style === 'centre') ctx.fillRect(-14, -2.6, 29, 5.2);
   else if (liv.style === 'twin') { ctx.fillRect(-14, -7.4, 29, 3.6); ctx.fillRect(-14, 3.8, 29, 3.6); }
   else ctx.fillRect(-14, 4.6, 29, 4.4);
+  // Paint texture: metallic flake stippled through the colour coat
+  // (clipped to the bodywork) and the panel shut-lines a real shell
+  // carries — a door line behind the cockpit, a bonnet seam ahead
+  // of it. Seeded per driver, so every car wears its own paint.
+  ctx.save();
+  rr(ctx, -14.5, -9, 30, 18, 6);
+  ctx.clip();
+  const flake = mulberry32(3100 + car.driverIndex * 7);
+  for (let i = 0; i < 30; i += 1) {
+    ctx.fillStyle = flake() > 0.4 ? 'rgba(255,255,255,0.20)' : 'rgba(10,8,14,0.16)';
+    ctx.beginPath();
+    ctx.arc(-14 + flake() * 29, -8.5 + flake() * 17, 0.5 + flake() * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(10,8,14,0.22)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(1.5, -8.6); ctx.lineTo(1.5, 8.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8.5, -7.6); ctx.lineTo(8.5, 7.6); ctx.stroke();
+  ctx.restore();
   // Body shading over the paint: a lit top plane, a shaded lower
   // flank — the car reads shaped, not stickered.
   rr(ctx, -13, -8.2, 27, 6.4, 4);

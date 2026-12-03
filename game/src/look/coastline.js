@@ -9,6 +9,7 @@
 
 import { mulberry32 } from './rng.js';
 import { stipple } from './grain.js';
+import { softBlob } from './paint.js';
 
 function foamArc(ctx, cx, cy, rx, ry, a0, a1, seed) {
   const rnd = mulberry32(seed);
@@ -80,6 +81,14 @@ export function drawCoastline(ctx) {
   stipple(ctx, 818, 1014, 61, 176, 94, 150, ['rgba(90,72,44,0.30)', 'rgba(240,220,170,0.36)'], 0.7, 1.8);
   ctx.fillStyle = 'rgba(211,175,116,0.55)';
   ctx.beginPath(); ctx.ellipse(1092, 100, 62, 30, -0.2, 0, Math.PI * 2); ctx.fill();
+  // Dune shading: wind-built rises and hollows across the beach —
+  // soft light and shade patches so the sand has form, not just fill.
+  const drnd = mulberry32(2028);
+  for (let i = 0; i < 9; i += 1) {
+    const dx = 1030 + drnd() * 140;
+    const dy = 70 + drnd() * 70;
+    softBlob(ctx, dx, dy, 16 + drnd() * 22, drnd() > 0.5 ? '238,214,160' : '150,118,70', 0.16, 2030 + i, 0.5, drnd() * 3);
+  }
   ctx.restore();
   foamArc(ctx, 1102, 108, 91, 50, -2.75, 0.45, 4242);
   shoreRock(ctx, 1188, 84, 8, 906);
@@ -101,6 +110,10 @@ export function drawCoastline(ctx) {
   ctx.beginPath(); ctx.ellipse(106, 488, 52, 34, 0.15, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#173f4b';
   ctx.beginPath(); ctx.ellipse(100, 486, 36, 22, 0.15, 0, Math.PI * 2); ctx.fill();
+  // Harbour water is painted too: a lit drift across the cove mouth
+  // and a deep patch under the jetty's shade.
+  softBlob(ctx, 118, 478, 26, '90,160,165', 0.20, 2041, 0.55, 0.4);
+  softBlob(ctx, 92, 496, 20, '8,24,32', 0.25, 2042, 0.6, 0.2);
   foamArc(ctx, 106, 488, 54, 36, -1.25, 1.25, 4244);
   // Jetty: weathered planks on posts, angling into the cove.
   ctx.save();

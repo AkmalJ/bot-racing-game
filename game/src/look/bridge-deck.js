@@ -7,6 +7,7 @@
 import { BRIDGE_DECK } from '../track/lava-bridge.js';
 import { openCurve, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { drawBridgeShadow, drawBridgeFace } from '../scene/bridge-shadow.js';
+import { mulberry32 } from './rng.js';
 
 /** Deck centreline points with a unit normal each, along the bridge curve. */
 function deckPoints() {
@@ -47,6 +48,32 @@ export function drawBridgeDeck(ctx, t) {
   for (const lat of [-14, 14]) {
     const band = pts.map((p) => ({ x: p.x + p.nx * lat, y: p.y + p.ny * lat }));
     strokePts(ctx, band, 10, 'rgba(22,17,12,0.28)');
+  }
+  // Brushed steel: short strokes combed along the deck's run and a
+  // speckle of grit and rust flecks, so the surface is worked metal,
+  // not a flat fill (look/paint.js technique, deck-local scatter).
+  const brnd = mulberry32(9501);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 110; i += 1) {
+    const p = pts[Math.floor(brnd() * pts.length)];
+    const lat = (brnd() - 0.5) * (TRACK_HALF_WIDTH * 2 - 14);
+    const x = p.x + p.nx * lat;
+    const y = p.y + p.ny * lat;
+    const len = 6 + brnd() * 13;
+    ctx.strokeStyle = brnd() > 0.45 ? 'rgba(226,216,192,0.10)' : 'rgba(16,12,9,0.13)';
+    ctx.lineWidth = 1.3 + brnd();
+    ctx.beginPath();
+    ctx.moveTo(x - -p.ny * len * 0.5, y - p.nx * len * 0.5);
+    ctx.lineTo(x + -p.ny * len * 0.5, y + p.nx * len * 0.5);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 90; i += 1) {
+    const p = pts[Math.floor(brnd() * pts.length)];
+    const lat = (brnd() - 0.5) * (TRACK_HALF_WIDTH * 2 - 10);
+    ctx.fillStyle = brnd() > 0.35 ? 'rgba(14,11,8,0.28)' : 'rgba(196,120,60,0.30)';
+    ctx.beginPath();
+    ctx.arc(p.x + p.nx * lat, p.y + p.ny * lat, 0.7 + brnd() * 1.1, 0, Math.PI * 2);
+    ctx.fill();
   }
   // Cross-planks: seams across the deck, following its curve.
   ctx.strokeStyle = 'rgba(24,20,16,0.5)';

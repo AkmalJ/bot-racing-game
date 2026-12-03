@@ -6,6 +6,7 @@
 import { mainPath, pointAt, CORNERS, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { strokePath } from './panel.js';
 import { mulberry32 } from './rng.js';
+import { softBlob } from './paint.js';
 
 function loopPoints(lateral, steps = 110) {
   const pts = [];
@@ -126,6 +127,33 @@ export function drawAsphalt(ctx) {
       if (lat === -40) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
+  }
+  // — The PAINTED pass (look/paint.js): tarmac is not one material
+  // poured in a day. Each corner carries its own tonal cast (some
+  // resurfaced, some sun-bleached), the aggregate shows as fine
+  // speckle along the whole lap, and oil has bloomed in soft dark
+  // stains where cars sit and idle on the racing line.
+  CORNERS.forEach((c, ci) => {
+    if (c.frac === 0) return;
+    const tone = ci % 2 === 0 ? 'rgba(16,15,20,0.075)' : 'rgba(214,205,185,0.055)';
+    strokePts(ctx, arcPoints(c.frac - 0.032, c.frac + 0.032, 0), TRACK_HALF_WIDTH * 2 - 4, tone);
+  });
+  const ag = mulberry32(6001);
+  for (let i = 0; i < 700; i += 1) {
+    const p = mainPath.samples[Math.floor(ag() * n)];
+    const lat = (ag() - 0.5) * (TRACK_HALF_WIDTH * 2 - 10);
+    ctx.fillStyle = ag() > 0.42 ? 'rgba(12,11,15,0.30)' : 'rgba(205,198,182,0.20)';
+    ctx.beginPath();
+    ctx.arc(p.x + -p.dy * lat, p.y + p.dx * lat, 0.7 + ag() * 1.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const og = mulberry32(6002);
+  for (let i = 0; i < 10; i += 1) {
+    const f = 0.03 + og() * 0.94;
+    const p = pointAt(mainPath, f * mainPath.length);
+    const lat = (og() - 0.5) * 22;
+    softBlob(ctx, p.x + -p.dy * lat, p.y + p.dx * lat, 24 + og() * 16, '14,12,16',
+      0.10 + og() * 0.07, 6100 + i, 0.42, Math.atan2(p.dy, p.dx));
   }
   // Edge lines and the dashed centre line.
   for (const lat of [-(TRACK_HALF_WIDTH - 4), TRACK_HALF_WIDTH - 4]) {

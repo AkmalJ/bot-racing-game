@@ -10,6 +10,7 @@
 import { VOLCANO } from '../track/circuit-shape.js';
 import { mulberry32 } from '../look/rng.js';
 import { softPatch } from '../look/grain.js';
+import { blobPath, shade, makeNoise } from '../look/paint.js';
 
 /** Smoothed per-angle radius noise for one band: 36 values around the
  *  circle, each the average of its neighbours, so edges wobble like a
@@ -97,21 +98,80 @@ const BANDS = [
 ];
 
 export function drawTerrainBands(ctx) {
-  for (const band of BANDS) {
+  BANDS.forEach((band, bi) => {
     terrainPath(ctx, band.f, band.seed);
     ctx.fillStyle = band.fill;
     ctx.fill();
+    // — The PAINTED pass for this band (look/paint.js): a flat ring
+    // of one hex becomes a slope of many small brush facets — irregular
+    // rock-tone polygons whose lightness follows the west sun and a
+    // shared noise field — finished with scree speckle along the
+    // contour. Clipped to the band, so facets never spill downhill.
+    const innerF = bi + 1 < BANDS.length ? BANDS[bi + 1].f : 0.30;
+    const { x, y, r } = VOLCANO;
+    const cx = x - (1 - band.f) * 9;
+    const cy = y - (1 - band.f) * 6;
+    const field = makeNoise(4200 + bi);
+    const frnd = mulberry32(4300 + bi * 7);
+    ctx.save();
+    terrainPath(ctx, band.f, band.seed);
+    ctx.clip();
+    for (let i = 0; i < 46; i += 1) {
+      const a = frnd() * Math.PI * 2;
+      const fr = innerF + (band.f - innerF) * (0.10 + frnd() * 0.80);
+      const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
+      const px = cx + Math.cos(a) * rr;
+      const py = cy + Math.sin(a) * rr * 0.94;
+      const west = Math.max(0, -Math.cos(a));
+      const nv = field.fbm(px * 0.02, py * 0.02);
+      const f = 0.70 + nv * 0.58 + west * 0.16 + (frnd() - 0.5) * 0.10;
+      blobPath(ctx, px, py, 8 + frnd() * 15, 4400 + bi * 100 + i, 0.42, 0.62, a + 1.2);
+      ctx.fillStyle = frnd() > 0.86 ? 'rgba(111,97,86,0.6)' : shade(band.fill, f);
+      ctx.globalAlpha = 0.78;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // Brush strokes combed along the contour: short curved dabs
+    // following the slope's grain, dark in the hollows, pale on the
+    // shoulders — the visible hand of the painter over the facets.
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 42; i += 1) {
+      const a = frnd() * Math.PI * 2;
+      const fr = innerF + (band.f - innerF) * (0.08 + frnd() * 0.84);
+      const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
+      const px = cx + Math.cos(a) * rr;
+      const py = cy + Math.sin(a) * rr * 0.94;
+      const ta = a + Math.PI / 2;
+      const len = 7 + frnd() * 11;
+      ctx.strokeStyle = frnd() > 0.48 ? 'rgba(26,16,8,0.20)' : 'rgba(240,214,165,0.16)';
+      ctx.lineWidth = 1.8 + frnd() * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px - Math.cos(ta) * len * 0.5, py - Math.sin(ta) * len * 0.5 * 0.94);
+      ctx.quadraticCurveTo(px, py, px + Math.cos(ta) * len * 0.5, py + Math.sin(ta) * len * 0.5 * 0.94);
+      ctx.stroke();
+    }
+    // Scree: loose grit stippled along the whole band.
+    for (let i = 0; i < 110; i += 1) {
+      const a = frnd() * Math.PI * 2;
+      const fr = innerF + (band.f - innerF) * frnd();
+      const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
+      ctx.fillStyle = frnd() > 0.5 ? 'rgba(30,19,10,0.4)' : 'rgba(238,214,170,0.32)';
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.94, 0.7 + frnd() * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    terrainPath(ctx, band.f, band.seed);
     ctx.strokeStyle = 'rgba(28,17,9,0.15)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
     // A catch of low sun on each contour's west shoulder.
-    const { x, y, r } = VOLCANO;
     ctx.beginPath();
     ctx.ellipse(x - (1 - band.f) * 9, y - (1 - band.f) * 6, r * band.f * 0.99, r * band.f * 0.93, 0, 2.35, 4.35);
     ctx.strokeStyle = 'rgba(255,210,150,0.08)';
     ctx.lineWidth = 3;
     ctx.stroke();
-  }
+  });
   drawGullies(ctx);
 }
 

@@ -11,6 +11,7 @@ import { mainPath, pointAt, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { floodWindow } from '../sim/lava-rise.js';
 import { glowPool } from '../look/light-glow.js';
 import { mulberry32 } from '../look/rng.js';
+import { makeNoise, softBlob } from '../look/paint.js';
 
 function latPoint(frac, lateral) {
   const p = pointAt(mainPath, frac * mainPath.length);
@@ -25,15 +26,20 @@ function latPoint(frac, lateral) {
 export function floodPolygon(level) {
   const w = floodWindow(level);
   if (!w) return null;
-  const steps = 18;
+  const steps = 26;
   const lavaEdge = [];
   const reachEdge = [];
+  // The reach is a noise-lobed creep, not a smooth bell: one fbm
+  // field sampled along the window swells and starves the sheet's
+  // advance, so the edge advances in tongues the way real lava does.
+  const creep = makeNoise(4600 + level * 131);
   for (let i = 0; i <= steps; i += 1) {
     const f = w.from + (w.to - w.from) * (i / steps);
     const bell = Math.sin(Math.PI * (i / steps));
     const wobble = Math.sin(f * 620) * 5 + Math.sin(f * 173) * 3;
     lavaEdge.push(latPoint(f, TRACK_HALF_WIDTH + 14 + wobble));
-    reachEdge.push(latPoint(f, -(6 + TRACK_HALF_WIDTH * 0.72 * bell) + wobble * 0.4));
+    const lobed = bell * (0.32 + creep.fbm(f * 900, level * 3.7) * 1.30);
+    reachEdge.push(latPoint(f, -(6 + TRACK_HALF_WIDTH * 0.72 * lobed) + wobble * 0.4));
   }
   return { lavaEdge, reachEdge, centre: latPoint(w.centre, 8) };
 }
@@ -64,12 +70,47 @@ export function drawFlood(ctx, level) {
   // Cooling crust specks on the sheet, seeded so the frame is stable.
   const rnd = mulberry32(410 + level);
   ctx.fillStyle = 'rgba(52,22,10,0.55)';
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < 24; i += 1) {
     const a = poly.lavaEdge[Math.floor(rnd() * poly.lavaEdge.length)];
     const b = poly.reachEdge[Math.floor(rnd() * poly.reachEdge.length)];
     const x = a[0] + (b[0] - a[0]) * rnd();
     const y = a[1] + (b[1] - a[1]) * rnd();
     ctx.beginPath(); ctx.ellipse(x, y, 3 + rnd() * 5, 2 + rnd() * 3, rnd() * 3, 0, Math.PI * 2); ctx.fill();
+  }
+  // Mottling on the sheet itself: darker cooling patches and one
+  // brighter swirl where the current folds over.
+  const mrnd = mulberry32(470 + level);
+  for (let i = 0; i < 7; i += 1) {
+    const a = poly.lavaEdge[Math.floor(mrnd() * poly.lavaEdge.length)];
+    const b = poly.reachEdge[Math.floor(mrnd() * poly.reachEdge.length)];
+    const x = a[0] + (b[0] - a[0]) * mrnd();
+    const y = a[1] + (b[1] - a[1]) * mrnd();
+    softBlob(ctx, x, y, 9 + mrnd() * 13, mrnd() > 0.4 ? '120,40,4' : '255,150,50', 0.20, 480 + i, 0.6, mrnd() * 3);
+  }
+  // Fringe tongues: the sheet is still spreading — small molten
+  // tongues lick past the reach edge onto dry tarmac, each with a
+  // translucent halo where the heat is already soaking in.
+  const trnd = mulberry32(490 + level);
+  for (let i = 0; i < 9; i += 1) {
+    const idx = 2 + Math.floor(trnd() * (poly.reachEdge.length - 4));
+    const [ex, ey] = poly.reachEdge[idx];
+    const [lx, ly] = poly.lavaEdge[idx];
+    let dx = ex - lx;
+    let dy = ey - ly;
+    const dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    const reach = 7 + trnd() * 13;
+    const tx = ex + dx * reach;
+    const ty = ey + dy * reach;
+    softBlob(ctx, tx, ty, 6 + trnd() * 5, '255,120,25', 0.30, 500 + i, 0.5, Math.atan2(dy, dx));
+    ctx.fillStyle = 'rgba(226,94,14,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(tx, ty, 4.5 + trnd() * 3.5, 2.6 + trnd() * 2, Math.atan2(dy, dx), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,190,90,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(tx + dx * 1.5, ty + dy * 1.5, 2 + trnd() * 1.6, 1.2 + trnd(), Math.atan2(dy, dx), 0, Math.PI * 2);
+    ctx.fill();
   }
   // The spreading edge: a bright wet line where lava meets dry tarmac.
   trace(ctx, poly.reachEdge);
