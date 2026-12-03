@@ -7,6 +7,7 @@
 
 import { text } from './panel.js';
 import { CREAM, FONT_UI } from './palette.js';
+import { tiltFor } from './paper.js';
 
 const ROOFS = ['#ef476f', '#4cc9f0', '#ffd23f', '#06d6a0'];
 const CREWS = [3, 2, 4, 2]; // silhouettes per box
@@ -18,6 +19,13 @@ export function drawPitBuildings(ctx, withText) {
   if (withText) text(ctx, 'PIT LANE · CREWS READY', 716, y - 12, `700 12px ${FONT_UI}`, CREAM, 'center');
   for (let i = 0; i < 4; i += 1) {
     const x = 600 + i * 58;
+    // v9: each box was glued down separately — a whisper of tilt
+    // per box, about its own centre, so the row stops reading as
+    // one stamped strip of four identical units.
+    ctx.save();
+    ctx.translate(x + 25, y + 13);
+    ctx.rotate(tiltFor(x * 3 + i, y, 0.011));
+    ctx.translate(-(x + 25), -(y + 13));
     // Dusk shadow, then the ground slab the box stands on — its
     // south face, so the building sits IN the world, not on it.
     ctx.fillStyle = 'rgba(15,12,10,0.32)';
@@ -43,5 +51,6 @@ export function drawPitBuildings(ctx, withText) {
     ctx.fillRect(x - 3, y - 6, 56, 9);
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.fillRect(x - 3, y - 6, 56, 2);
+    ctx.restore();
   }
 }

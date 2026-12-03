@@ -236,8 +236,10 @@ export function paperChunk(ctx, x, y, r, seed, fill, opts = {}) {
   const rot = opts.rot ?? (rnd() - 0.5) * 0.6;
   const pts = [];
   for (let i = 0; i < n; i += 1) {
-    const a = rot + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.35;
-    const d = r * (0.72 + rnd() * 0.42);
+    // v9: wider scissor variance — chunks were still a touch
+    // regular, their vertices near-equally spaced and sized.
+    const a = rot + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.52;
+    const d = r * (0.64 + rnd() * 0.55);
     pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d * squash]);
   }
   fillSheet(ctx, (c) => tracePts(c, pts), fill, {

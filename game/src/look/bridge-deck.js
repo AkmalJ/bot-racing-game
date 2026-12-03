@@ -11,7 +11,23 @@ import { BRIDGE_DECK } from '../track/lava-bridge.js';
 import { openCurve, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { drawBridgeShadow, drawBridgeFace } from '../scene/bridge-shadow.js';
 import { mulberry32 } from './rng.js';
-import { tape } from './paper.js';
+import { tape, tiltFor } from './paper.js';
+import { lobeField } from './handcut.js';
+
+/** v9 — the deck's centreline wanders: a strip of cardboard cut by
+ *  hand is never true, so every point is pushed along its normal by
+ *  a broad lobe field (±1.7). bridge-shadow.js applies the SAME
+ *  field (same seed, same u) to its shadow and face, so the whole
+ *  span — board, shadow, corrugated edge — meanders as one piece. */
+export const DECK_WOBBLE_SEED = 8183;
+export function wobbleDeckPts(pts) {
+  const field = lobeField(DECK_WOBBLE_SEED, [2, 3]);
+  return pts.map((p, i) => {
+    const u = pts.length > 1 ? i / (pts.length - 1) : 0;
+    const d = field(u) * 1.7;
+    return { ...p, x: p.x + p.nx * d, y: p.y + p.ny * d };
+  });
+}
 
 /** Deck centreline points with a unit normal each, along the bridge curve. */
 function deckPoints() {
@@ -37,7 +53,7 @@ function strokePts(ctx, pts, width, color) {
 }
 
 export function drawBridgeDeck(ctx, t) {
-  const pts = deckPoints();
+  const pts = wobbleDeckPts(deckPoints());
   if (pts.length < 2) return;
   // Height first: the thrown paper shadow and support struts below.
   drawBridgeShadow(ctx);
@@ -77,14 +93,21 @@ export function drawBridgeDeck(ctx, t) {
     ctx.fill();
   }
   // Plank seams drawn across the board, following its curve —
-  // pencil-dark lines where one board sheet meets the next.
+  // pencil-dark lines where one board sheet meets the next. v9:
+  // the planks are not one width (the hand cut them from scraps),
+  // so the seams step irregularly, each seam's ends land a hair
+  // uneven and the line itself skews a degree off square.
   ctx.strokeStyle = 'rgba(90,60,25,0.55)';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  for (let i = 1; i < pts.length - 1; i += 3) {
+  const seamRnd = mulberry32(9550);
+  for (let i = 1 + Math.floor(seamRnd() * 2); i < pts.length - 1; i += 2 + Math.floor(seamRnd() * 3)) {
     const p = pts[i];
-    ctx.moveTo(p.x - p.nx * (TRACK_HALF_WIDTH - 5), p.y - p.ny * (TRACK_HALF_WIDTH - 5));
-    ctx.lineTo(p.x + p.nx * (TRACK_HALF_WIDTH - 5), p.y + p.ny * (TRACK_HALF_WIDTH - 5));
+    const latA = -(TRACK_HALF_WIDTH - 5) + (seamRnd() - 0.5) * 3;
+    const latB = (TRACK_HALF_WIDTH - 5) + (seamRnd() - 0.5) * 3;
+    const skew = (seamRnd() - 0.5) * 3.4;
+    ctx.moveTo(p.x + p.nx * latA + -p.ny * skew, p.y + p.ny * latA + p.nx * skew);
+    ctx.lineTo(p.x + p.nx * latB + -p.ny * skew, p.y + p.ny * latB + p.nx * skew);
   }
   ctx.stroke();
   // Guard rails: pale paper strips riding both deck edges.
@@ -95,9 +118,10 @@ export function drawBridgeDeck(ctx, t) {
   // The side face, with its corrugation ticks.
   drawBridgeFace(ctx);
   // Tape hinges at both ends: wide tape strips across the board
-  // where it meets the road, holding the whole span down.
+  // where it meets the road, holding the whole span down — slapped
+  // on by hand, so each sits a few degrees off the deck's line.
   for (const p of [pts[1], pts[pts.length - 2]]) {
-    const ang = Math.atan2(p.ny, p.nx);
+    const ang = Math.atan2(p.ny, p.nx) + tiltFor(p.x * 3 + 1, p.y * 3, 0.085);
     tape(ctx, p.x, p.y, TRACK_HALF_WIDTH * 2 + 6, ang, 17);
   }
 }

@@ -15,10 +15,12 @@ function buildRocks() {
   return spots.map(([x, y]) => {
     const r = 9 + rnd() * 10;
     const verts = [];
-    const n = 6;
+    // v9: vertex count and reach vary per boulder — no two rocks
+    // are the same hexagon a die would stamp.
+    const n = 5 + Math.floor(rnd() * 3);
     for (let i = 0; i < n; i += 1) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.5;
-      const d = r * (0.7 + rnd() * 0.45);
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.62;
+      const d = r * (0.6 + rnd() * 0.58);
       verts.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8]);
     }
     return { x, y, r, verts };

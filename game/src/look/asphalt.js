@@ -7,6 +7,43 @@ import { mainPath, pointAt, CORNERS, TRACK_HALF_WIDTH } from '../track/circuit-s
 import { strokePath } from './panel.js';
 import { mulberry32 } from './rng.js';
 import { blobPath } from './paint.js';
+import { lobeField } from './handcut.js';
+import { tracePts } from './paper.js';
+
+/** v9 — the road's edges are hand-cut, not plotted: each edge has
+ *  its own broad lobe field, so the ribbon's width BREATHES along
+ *  the lap (a hand gluing a grey strip does not hold it to width).
+ *  The centreline the cars follow is data and never moves — only
+ *  the drawn edges wander, ±2.4 units at the widest. Kerbs import
+ *  roadEdgeWobble so the glued strips ride the same wandering edge. */
+const EDGE_AMP = 2.8;
+const FIELD_L = lobeField(31001, [2, 3]);
+const FIELD_R = lobeField(31002, [2, 3]);
+export function roadEdgeWobble(u, side) {
+  return (side > 0 ? FIELD_L(u) : FIELD_R(u)) * EDGE_AMP;
+}
+
+function edgeLat(u, side, base, ampScale = 1) {
+  return side * base + roadEdgeWobble(u, side) * ampScale;
+}
+
+/** A filled ribbon polygon between two wobbled edge lines. */
+function ribbonPath(ctx, base, ampScale, steps = 150) {
+  const pts = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const u = i / steps;
+    const p = pointAt(mainPath, u * mainPath.length);
+    const lat = edgeLat(u, 1, base, ampScale);
+    pts.push([p.x + -p.dy * lat, p.y + p.dx * lat]);
+  }
+  for (let i = steps; i >= 0; i -= 1) {
+    const u = i / steps;
+    const p = pointAt(mainPath, u * mainPath.length);
+    const lat = edgeLat(u, -1, base, ampScale);
+    pts.push([p.x + -p.dy * lat, p.y + p.dx * lat]);
+  }
+  tracePts(ctx, pts);
+}
 
 function loopPoints(lateral, steps = 110) {
   const pts = [];
@@ -47,9 +84,18 @@ export function drawAsphalt(ctx) {
   ctx.translate(5, 6);
   strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 16, 'rgba(30,19,10,0.28)');
   ctx.restore();
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 14, '#4a4442');
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2, '#5b5552');
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 - 12, '#655e59');
+  // v9: the three sheets are filled ribbons between hand-cut edge
+  // lines (ribbonPath), each layer's edges wandering a touch less
+  // than the one below, the way stacked cuts drift apart.
+  ribbonPath(ctx, TRACK_HALF_WIDTH + 7, 1);
+  ctx.fillStyle = '#4a4442';
+  ctx.fill();
+  ribbonPath(ctx, TRACK_HALF_WIDTH, 0.92);
+  ctx.fillStyle = '#5b5552';
+  ctx.fill();
+  ribbonPath(ctx, TRACK_HALF_WIDTH - 6, 0.8);
+  ctx.fillStyle = '#655e59';
+  ctx.fill();
   // Grain: a short dark tick every few samples, alternating sides.
   ctx.strokeStyle = 'rgba(22,20,26,0.20)';
   ctx.lineWidth = 2;
@@ -168,11 +214,15 @@ export function drawAsphalt(ctx) {
     ctx.fillStyle = `rgba(16,13,12,${0.10 + og() * 0.07})`;
     ctx.fill();
   }
-  // Edge lines and the dashed centre line.
-  for (const lat of [-(TRACK_HALF_WIDTH - 4), TRACK_HALF_WIDTH - 4]) {
+  // Edge lines and the dashed centre line. The painted lines ride
+  // the main sheet's wobbled edge, inset the same 4 units — a line
+  // painted on a hand-cut strip wanders with the strip.
+  for (const side of [-1, 1]) {
     const pts = [];
     for (let i = 0; i <= 90; i += 1) {
-      const p = pointAt(mainPath, (i / 90) * mainPath.length);
+      const u = i / 90;
+      const p = pointAt(mainPath, u * mainPath.length);
+      const lat = side * (TRACK_HALF_WIDTH - 4) + roadEdgeWobble(u, side) * 0.92;
       pts.push([p.x + -p.dy * lat, p.y + p.dx * lat]);
     }
     strokePts(ctx, pts, 2.6, 'rgba(247,234,210,0.55)');

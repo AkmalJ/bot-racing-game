@@ -13,17 +13,33 @@ import { LAVA_RIVER } from '../track/circuit-shape.js';
 import { drawLavaPool, drawCrust, drawBasaltBanks } from './lava-crust.js';
 import { mulberry32 } from './rng.js';
 import { tornPoints, tracePts } from './paper.js';
+import { lobeField } from './handcut.js';
 
 /** A ribbon polygon around the river polyline at half-width `hw`,
- *  edges torn with the given seed. */
+ *  edges torn with the given seed. v9: the polyline itself first
+ *  MEANDERS — every point pushed along its normal by a broad lobe
+ *  field (tapered at the spring and the sea), so the river's course
+ *  wanders like a drawn stream before its banks are even torn. */
 function ribbon(hw, seed) {
   const left = [];
   const right = [];
   const n = LAVA_RIVER.length;
-  for (let i = 0; i < n; i += 1) {
-    const [x, y] = LAVA_RIVER[i];
+  const midField = lobeField(seed * 7 + 5, [1, 2]);
+  const centres = LAVA_RIVER.map(([x, y], i) => {
     const [ax, ay] = LAVA_RIVER[Math.max(0, i - 1)];
     const [bx, by] = LAVA_RIVER[Math.min(n - 1, i + 1)];
+    let dx = bx - ax;
+    let dy = by - ay;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    const u = n > 1 ? i / (n - 1) : 0;
+    const d = midField(u) * 4.4 * (0.25 + 0.75 * Math.sin(Math.PI * u));
+    return [x + -dy * d, y + dx * d];
+  });
+  for (let i = 0; i < n; i += 1) {
+    const [x, y] = centres[i];
+    const [ax, ay] = centres[Math.max(0, i - 1)];
+    const [bx, by] = centres[Math.min(n - 1, i + 1)];
     let dx = bx - ax;
     let dy = by - ay;
     const len = Math.hypot(dx, dy) || 1;
@@ -31,7 +47,7 @@ function ribbon(hw, seed) {
     left.push([x + -dy * hw, y + dx * hw]);
     right.push([x - -dy * hw, y - dx * hw]);
   }
-  return tornPoints([...left, ...right.reverse()], Math.min(3.2, hw * 0.22), seed, true);
+  return tornPoints([...left, ...right.reverse()], Math.min(3.4, hw * 0.24), seed, true);
 }
 
 function fillRibbon(ctx, hw, seed, tone) {

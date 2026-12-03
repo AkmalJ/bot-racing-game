@@ -14,6 +14,25 @@ import { scatter, mulberry32 } from './rng.js';
 import { dashScatter } from './grain.js';
 import { blobPath } from './paint.js';
 import { fibre, paperChunk, tornPoints, tracePts, fillSheet } from './paper.js';
+import { lobeField } from './handcut.js';
+
+/** v9 — the shore as a hand-cut outline: every sample pushed out
+ *  along its own outward normal (away from the volcano) by the
+ *  sheet's offset PLUS a broad seeded lobe field, so the island's
+ *  silhouette bulges and pinches like a coastline a hand cut free —
+ *  bays where the field dips, headlands where it swells. Three
+ *  sheets, three fields: the steps between them wobble too. */
+function shoreOutline(off, amp, seed) {
+  const field = lobeField(seed, [2, 3, 5]);
+  const n = mainPath.samples.length;
+  return mainPath.samples.map((p, i) => {
+    let nx = -p.dy;
+    let ny = p.dx;
+    if (nx * (p.x - VOLCANO.x) + ny * (p.y - VOLCANO.y) < 0) { nx = -nx; ny = -ny; }
+    const w = field(i / n) * amp;
+    return [p.x + nx * (off + w), p.y + ny * (off + w)];
+  });
+}
 
 const SPECKLES = scatter(41, 320, 200, 60, 880, 580);
 // Paper patch shapes on the infield: [x, y, rx, ry, rot, tone] —
@@ -76,34 +95,29 @@ export function drawIsland(ctx) {
   strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 116, 'rgba(30,19,10,0.30)');
   ctx.restore();
   // Sand body: three layered sheets, widest and darkest first, so
-  // the shore is a paper step, not a painted ring.
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 112, '#d3af74');
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 88, '#dec084');
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 62, '#e8cd97');
+  // the shore is a paper step, not a painted ring. v9: the sheets
+  // are FILLED hand-cut outlines (shoreOutline), not strokes — a
+  // stroke's edge is a plotter curve, an outline's edge is a cut.
+  const shore1 = shoreOutline(TRACK_HALF_WIDTH + 56, 8.5, 2401);
+  tracePts(ctx, shore1);
+  ctx.fillStyle = '#d3af74';
+  ctx.fill();
+  tracePts(ctx, shoreOutline(TRACK_HALF_WIDTH + 44, 3.5, 2402));
+  ctx.fillStyle = '#dec084';
+  ctx.fill();
+  tracePts(ctx, shoreOutline(TRACK_HALF_WIDTH + 31, 2, 2403));
+  ctx.fillStyle = '#e8cd97';
+  ctx.fill();
   // The pale torn core along the waterline: a thin cream line where
-  // the top sand sheet was torn.
-  const shorePts = mainPath.samples.map((p) => {
-    let dx = p.x - VOLCANO.x;
-    let dy = p.y - VOLCANO.y;
-    const len = Math.hypot(dx, dy) || 1;
-    dx /= len; dy /= len;
-    return { x: p.x + dx * (TRACK_HALF_WIDTH + 55), y: p.y + dy * (TRACK_HALF_WIDTH + 55), dx, dy };
-  });
-  ctx.beginPath();
-  shorePts.forEach((s, i) => (i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y)));
-  ctx.closePath();
+  // the outer sand sheet was torn — it rides the wobbled outline.
+  tracePts(ctx, shore1);
   ctx.strokeStyle = 'rgba(253,247,231,0.5)';
   ctx.lineWidth = 1.6;
   ctx.stroke();
   // The wet band: a darker sand strip just inside the waterline,
-  // where the paper got damp — flat, like everything else here.
-  ctx.beginPath();
-  shorePts.forEach((s, i) => {
-    const x = s.x - s.dx * 7;
-    const y = s.y - s.dy * 7;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
-  ctx.closePath();
+  // where the paper got damp — flat, like everything else here,
+  // and wobbling with the same field as the sheet above it.
+  tracePts(ctx, shoreOutline(TRACK_HALF_WIDTH + 49, 8.5, 2401));
   ctx.strokeStyle = 'rgba(150,112,62,0.5)';
   ctx.lineWidth = 9;
   ctx.lineJoin = 'round';

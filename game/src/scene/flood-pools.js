@@ -41,7 +41,7 @@ export function floodPolygon(level) {
     const bell = Math.sin(Math.PI * (i / steps));
     const wobble = Math.sin(f * 620) * 5 + Math.sin(f * 173) * 3;
     lavaEdge.push(latPoint(f, TRACK_HALF_WIDTH + 14 + wobble));
-    const lobed = bell * (0.32 + creep.fbm(f * 900, level * 3.7) * 1.30);
+    const lobed = bell * (0.24 + creep.fbm(f * 900, level * 3.7) * 1.55);
     reachEdge.push(latPoint(f, -(6 + TRACK_HALF_WIDTH * 0.72 * lobed) + wobble * 0.4));
   }
   return { lavaEdge, reachEdge, centre: latPoint(w.centre, 8) };
@@ -51,14 +51,14 @@ export function drawFlood(ctx, level) {
   const poly = floodPolygon(level);
   if (!poly) return;
   // The sheet's outline: lava edge out, reach edge back — then torn.
-  const outline = tornPoints([...poly.lavaEdge, ...[...poly.reachEdge].reverse()], 2.6, 460 + level, true);
+  const outline = tornPoints([...poly.lavaEdge, ...[...poly.reachEdge].reverse()], 3.6, 460 + level, true);
   fillSheet(ctx, (c) => tracePts(c, outline), '#d6540d', { dx: 4, dy: 5, shadowAlpha: 0.25, core: true, coreAlpha: 0.45 });
   // The hotter core sheet, hugging the lava side.
   const core = poly.lavaEdge.map(([x, y], i) => {
     const [rx, ry] = poly.reachEdge[i];
     return [x + (rx - x) * 0.45, y + (ry - y) * 0.45];
   });
-  const coreOutline = tornPoints([...poly.lavaEdge, ...[...core].reverse()], 2.2, 480 + level, true);
+  const coreOutline = tornPoints([...poly.lavaEdge, ...[...core].reverse()], 3.0, 480 + level, true);
   tracePts(ctx, coreOutline);
   ctx.fillStyle = '#f07c14';
   ctx.fill();
@@ -67,7 +67,7 @@ export function drawFlood(ctx, level) {
     const [rx, ry] = poly.reachEdge[i];
     return [x + (rx - x) * 0.2, y + (ry - y) * 0.2];
   });
-  const heartOutline = tornPoints([...poly.lavaEdge, ...[...heart].reverse()], 1.8, 495 + level, true);
+  const heartOutline = tornPoints([...poly.lavaEdge, ...[...heart].reverse()], 2.4, 495 + level, true);
   tracePts(ctx, heartOutline);
   ctx.fillStyle = '#ffb52e';
   ctx.fill();
@@ -93,5 +93,22 @@ export function drawFlood(ctx, level) {
     dx /= dl; dy /= dl;
     const reach = 7 + trnd() * 13;
     paperChunk(ctx, ex + dx * reach, ey + dy * reach, 3.5 + trnd() * 3, 540 + i, '#e85d16', { verts: 5, squash: 0.5 });
+  }
+  // v9 — satellite blobs: separate little scraps of lava paper
+  // that have already broken off past the fringe and sit alone on
+  // the dry tarmac — the flood's advance guard, detached from the
+  // sheet the way a real creep throws out isolated toes.
+  const srnd = mulberry32(560 + level);
+  for (let i = 0; i < 5; i += 1) {
+    const idx = 3 + Math.floor(srnd() * (poly.reachEdge.length - 6));
+    const [ex, ey] = poly.reachEdge[idx];
+    const [lx, ly] = poly.lavaEdge[idx];
+    let dx = ex - lx;
+    let dy = ey - ly;
+    const dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    const reach = 12 + srnd() * 14;
+    paperChunk(ctx, ex + dx * reach, ey + dy * reach, 2 + srnd() * 2.4, 570 + i,
+      i % 2 ? '#d6540d' : '#e85d16', { verts: 5, squash: 0.55 });
   }
 }

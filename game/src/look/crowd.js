@@ -7,6 +7,7 @@
 import { text } from './panel.js';
 import { scatter, mulberry32 } from './rng.js';
 import { CREAM, FONT_UI } from './palette.js';
+import { tiltFor } from './paper.js';
 
 const CROWD = scatter(7, 210, 0, 0, 1, 1);
 /** The stand's footprint, shared with the shadow pass. */
@@ -16,6 +17,13 @@ const FLAG_RND = mulberry32(31);
 
 export function drawGrandstand(ctx) {
   const { x, y, w, h } = GRANDSTAND;
+  // v9: the whole stand sits a whisper off square — a big glued
+  // piece never lands perfectly level. Rotation is about its own
+  // centre and under half a degree; the crowd and roof go with it.
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(tiltFor(x + w / 2, y + h / 2, 0.007));
+  ctx.translate(-(x + w / 2), -(y + h / 2));
   // The stand's paper shadow, south-east at the room's offset.
   ctx.fillStyle = 'rgba(30,19,10,0.20)';
   ctx.beginPath(); ctx.ellipse(x + w / 2 + 8, y + h + 6, w / 2, 9, 0, 0, Math.PI * 2); ctx.fill();
@@ -85,4 +93,5 @@ export function drawGrandstand(ctx) {
     ctx.closePath(); ctx.fill();
   }
   text(ctx, 'GRANDSTAND', x + w / 2, y + h + 15, `700 11px ${FONT_UI}`, 'rgba(247,234,210,0.85)', 'center');
+  ctx.restore();
 }

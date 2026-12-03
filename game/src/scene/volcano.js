@@ -11,7 +11,8 @@ import { textOnWorld } from '../look/panel.js';
 import { CREAM, FONT_UI } from '../look/palette.js';
 import { mulberry32 } from '../look/rng.js';
 import { blobPath } from '../look/paint.js';
-import { drawConeShading, drawCraterRim, drawPlume } from './volcano-shading.js';
+import { drawConeShading, drawCraterRim, drawPlume, CRATER_DX, CRATER_DY, CRATER_SEED, CRATER_AMP } from './volcano-shading.js';
+import { handEllipsePath } from '../look/handcut.js';
 import { drawTerrainBands, drawScorch, drawFoothills, coneFootprintPath } from './volcano-terrain.js';
 
 export function drawVolcano(ctx, t) {
@@ -48,19 +49,33 @@ export function drawVolcano(ctx, t) {
     const mx = x + Math.cos(ang + 0.22) * r * len * 0.55;
     const my = y + Math.sin(ang + 0.22) * r * len * 0.55;
     const frnd = mulberry32(seed);
-    const wob = [];
-    for (let i = 0; i <= 8; i += 1) wob.push(0.85 + frnd() * 0.35);
+    const wobRaw = [];
+    for (let i = 0; i <= 8; i += 1) wobRaw.push(0.85 + frnd() * 0.35);
+    // v9: the width wobble is SMOOTHED (a flow swells and thins in
+    // reaches, not per segment) and the whole ribbon MEANDERS —
+    // each sample pushed sideways by a slow seeded wave that grows
+    // downhill, the way a hand draws a stream without a ruler.
+    const wob = wobRaw.map((v, i) => {
+      const a = wobRaw[Math.max(0, i - 1)];
+      const b = wobRaw[Math.min(8, i + 1)];
+      return (a + v * 2 + b) / 4;
+    });
+    const meanderPhase = frnd() * Math.PI * 2;
+    const meanderAmp = 2.6 + frnd() * 1.6;
     const ribbon = (scale) => {
       const left = [];
       const right = [];
       for (let i = 0; i <= 8; i += 1) {
         const t = i / 8;
-        const px = (1 - t) * (1 - t) * gx + 2 * (1 - t) * t * mx + t * t * ex;
-        const py = (1 - t) * (1 - t) * gy + 2 * (1 - t) * t * my + t * t * ey;
+        const bx = (1 - t) * (1 - t) * gx + 2 * (1 - t) * t * mx + t * t * ex;
+        const by = (1 - t) * (1 - t) * gy + 2 * (1 - t) * t * my + t * t * ey;
         let tx = 2 * (1 - t) * (mx - gx) + 2 * t * (ex - mx);
         let ty = 2 * (1 - t) * (my - gy) + 2 * t * (ey - my);
         const tl = Math.hypot(tx, ty) || 1;
         tx /= tl; ty /= tl;
+        const meander = Math.sin(t * 4.4 + meanderPhase) * meanderAmp * t;
+        const px = bx + -ty * meander;
+        const py = by + tx * meander;
         const profile = 0.5 + 0.62 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.62);
         const hw = w * profile * wob[i] * scale;
         left.push([px + -ty * hw, py + tx * hw]);
@@ -89,13 +104,14 @@ export function drawVolcano(ctx, t) {
     [0.30, 0.42, 5.6, 3.2, 1.35, '#472510'], [0.52, 0.60, 4.6, 2.8, 1.35, '#38200f'],
     [-0.34, -0.30, 5.0, 3.0, -2.25, '#4e2a10'],
   ];
-  for (const [fx, fy, fw, fh, fang, ftone] of flowPlates) {
+  flowPlates.forEach(([fx, fy, fw, fh, fang, ftone], pi) => {
     ctx.save();
     ctx.translate(x + fx * r, y + fy * r);
     ctx.rotate(fang);
     ctx.fillStyle = ftone;
     ctx.globalAlpha = 0.9;
-    ctx.beginPath(); ctx.ellipse(0, 0, fw, fh, 0, 0, Math.PI * 2); ctx.fill();
+    blobPath(ctx, 0, 0, fw, 640 + pi * 7, 0.38, fh / fw, 0);
+    ctx.fill();
     ctx.globalAlpha = 1;
     ctx.strokeStyle = 'rgba(255,170,60,0.7)';
     ctx.lineWidth = 1.4;
@@ -103,26 +119,35 @@ export function drawVolcano(ctx, t) {
     ctx.fillStyle = 'rgba(255,190,110,0.35)';
     ctx.beginPath(); ctx.arc(-fw * 0.3, -fh * 0.3, 1.1, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-  }
+  });
   // Crater: a dark paper bowl, and the lake as three flat torn
   //  discs of melt — deep red, orange, amber heart — breathing a
-  //  little with the mountain's pulse.
+  //  little with the mountain's pulse. v9: the bowl sits OFF the
+  //  cone's axis (CRATER_DX/DY, shared with the rim pass) and every
+  //  disc is a hand-cut outline, not an ellipse — no two arcs of
+  //  the rim agree about where the centre is.
+  const ccx = x + CRATER_DX;
+  const ccy = y + CRATER_DY;
   ctx.fillStyle = '#3a2415';
-  ctx.beginPath(); ctx.ellipse(x, y, 37, 33, 0, 0, Math.PI * 2); ctx.fill();
+  handEllipsePath(ctx, ccx, ccy, 37, 33, { seed: CRATER_SEED, amp: CRATER_AMP, jitter: 0.55, steps: 44 });
+  ctx.fill();
   const pulse = 0.8 + 0.2 * Math.sin(t * 2.2);
   ctx.fillStyle = '#c94a10';
-  ctx.beginPath(); ctx.ellipse(x, y, 29 * pulse + 4, 25 * pulse + 3, 0, 0, Math.PI * 2); ctx.fill();
+  handEllipsePath(ctx, ccx, ccy, 29 * pulse + 4, 25 * pulse + 3, { seed: CRATER_SEED + 1, amp: 1.9, jitter: 0.5, steps: 40 });
+  ctx.fill();
   ctx.fillStyle = '#f07c14';
-  ctx.beginPath(); ctx.ellipse(x, y, 21 * pulse + 3, 17 * pulse + 2, 0, 0, Math.PI * 2); ctx.fill();
+  handEllipsePath(ctx, ccx, ccy, 21 * pulse + 3, 17 * pulse + 2, { seed: CRATER_SEED + 2, amp: 1.6, jitter: 0.45, steps: 36 });
+  ctx.fill();
   ctx.fillStyle = '#ffb52e';
-  ctx.beginPath(); ctx.ellipse(x, y, 11 * pulse + 2, 9 * pulse + 1, 0, 0, Math.PI * 2); ctx.fill();
+  handEllipsePath(ctx, ccx, ccy, 11 * pulse + 2, 9 * pulse + 1, { seed: CRATER_SEED + 3, amp: 1.1, jitter: 0.4, steps: 28 });
+  ctx.fill();
   // Crust plates drifting on the lake, like the river's — the crater
   // is cooling skin over melt, not a painted disc of orange.
   const crustRnd = mulberry32(606);
   const raftTones = ['#5a2c10', '#6b3a16', '#472610', '#33200f'];
   [[0.7, 15, 9.5], [2.5, 13, 7.5], [4.3, 16, 8.5], [5.6, 11, 6]].forEach(([pa, pd, ps], pi) => {
-    const px = x + Math.cos(pa) * pd;
-    const py = y + Math.sin(pa) * pd * 0.9;
+    const px = ccx + Math.cos(pa) * pd;
+    const py = ccy + Math.sin(pa) * pd * 0.9;
     const verts = 5 + Math.floor(crustRnd() * 2);
     ctx.beginPath();
     for (let vi = 0; vi <= verts; vi += 1) {

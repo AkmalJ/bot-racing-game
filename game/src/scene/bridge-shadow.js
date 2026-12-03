@@ -6,16 +6,27 @@
 
 import { BRIDGE_DECK } from '../track/lava-bridge.js';
 import { openCurve, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
+import { lobeField } from '../look/handcut.js';
 
 function deckPoints() {
   const raw = openCurve(BRIDGE_DECK, 22);
-  return raw.map(([x, y], i) => {
+  const pts = raw.map(([x, y], i) => {
     const a = raw[Math.max(0, i - 1)];
     const b = raw[Math.min(raw.length - 1, i + 1)];
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const len = Math.hypot(dx, dy) || 1;
     return { x, y, nx: -dy / len, ny: dx / len };
+  });
+  // v9: the same hand-cut meander the deck itself uses (seed 8183,
+  // ±1.7 along the normal — mirrored here because bridge-deck.js
+  // imports this module, not the other way round), so the shadow
+  // and the corrugated face wander WITH the board they belong to.
+  const field = lobeField(8183, [2, 3]);
+  return pts.map((p, i) => {
+    const u = pts.length > 1 ? i / (pts.length - 1) : 0;
+    const d = field(u) * 1.7;
+    return { ...p, x: p.x + p.nx * d, y: p.y + p.ny * d };
   });
 }
 

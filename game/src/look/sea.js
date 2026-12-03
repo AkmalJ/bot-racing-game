@@ -10,6 +10,7 @@
 
 import { mulberry32 } from './rng.js';
 import { fibre, tornPoints, tracePts, fillSheet, gelSquiggle } from './paper.js';
+import { wobbleNormals } from './handcut.js';
 
 const SEA_PAPER = '#2c6e8f';
 const SEA_DEEP = '#25607f';
@@ -17,7 +18,10 @@ const SEA_LIT = '#3a7fa6';
 const KRAFT = '#a1763f';
 
 /** The sea sheet's outline: the scene rect, inset a hand's width,
- *  sampled along its perimeter so the torn edge can wobble. */
+ *  sampled along its perimeter so the torn edge can wobble. v9: the
+ *  perimeter first drifts on a broad lobe field (±5 along its
+ *  normals — the sheet was cut to the desk, not measured to it),
+ *  then the finer torn jitter goes on top. */
 function sheetPoints(rect) {
   const pts = [];
   const inset = 11;
@@ -29,7 +33,8 @@ function sheetPoints(rect) {
   for (let x = rect.x + rect.w - inset; x > rect.x + inset; x -= step) pts.push([x, rect.y + rect.h - inset]);
   pts.push([rect.x + inset, rect.y + rect.h - inset]);
   for (let y = rect.y + rect.h - inset; y > rect.y + inset; y -= step) pts.push([rect.x + inset, y]);
-  return tornPoints(pts, 3.2, 1201, true);
+  const drifted = wobbleNormals(pts, { amp: 5, seed: 1205, closed: true });
+  return tornPoints(drifted, 4.2, 1201, true);
 }
 
 /** Torn wave strips: short wavy ribbons of a second blue, glued

@@ -45,6 +45,46 @@ function lobeAt(seed) {
 }
 const LOBE = lobeAt(6006);
 
+/** v9 — each band ALSO gets its own lobe field and its own centre
+ *  drift, so the rings stop nesting like a machine's contour plot:
+ *  every ring was cut from its own sheet by a hand that did not
+ *  check the ring below. The per-band lobes are broad (five swells)
+ *  and the drifts small (a few units, never more than half the
+ *  narrowest band gap), so the stack still reads as one mountain. */
+const BAND_FIELDS = [0, 1, 2, 3, 4, 5, 6].map((bi) => {
+  const drnd = mulberry32(9200 + bi * 41);
+  return {
+    lobe: lobeAt(9100 + bi * 131),
+    driftX: (drnd() - 0.5) * 6.4,
+    driftY: (drnd() - 0.5) * 5.2,
+  };
+});
+
+/** A band's centre: the old shared north-west lean, plus the band's
+ *  own seeded drift (fuller at the base, tighter at the summit). */
+function bandCentre(f, bi) {
+  const { x, y } = VOLCANO;
+  let cx = x - (1 - f) * 9;
+  let cy = y - (1 - f) * 6;
+  if (bi >= 0) {
+    const bf = BAND_FIELDS[bi];
+    const k = 1.15 - f * 0.45;
+    cx += bf.driftX * k;
+    cy += bf.driftY * k;
+  }
+  return [cx, cy];
+}
+
+/** A band's radius at angle `a`: shared lobe + the band's own lobe
+ *  + its edge noise — the one formula the path and the scree share,
+ *  so the grit lands on the ring it belongs to. */
+function bandRadius(a, f, bi, noise) {
+  const { r } = VOLCANO;
+  let rr = r * f * (1 + LOBE(a) * 0.19 * (1.25 - f * 0.55));
+  if (bi >= 0) rr *= 1 + BAND_FIELDS[bi].lobe(a) * 0.085 * (1.18 - f * 0.5);
+  return rr * noise[(Math.round((a / (Math.PI * 2)) * 36) % 36 + 36) % 36];
+}
+
 function bandPath(ctx, cx, cy, r, noise) {
   ctx.beginPath();
   for (let i = 0; i <= 36; i += 1) {
@@ -58,18 +98,18 @@ function bandPath(ctx, cx, cy, r, noise) {
 }
 
 /** A terrain band's path: the shared lobe field swells the base far
- *  more than the summit (a mountain is widest where it sprawls), a
- *  breath of high-frequency noise breaks the edge, and lower bands
- *  drift a few units north-west so the rings are never concentric. */
-function terrainPath(ctx, f, seed) {
-  const { x, y, r } = VOLCANO;
-  const noise = edgeNoise(seed, 0.05);
-  const cx = x - (1 - f) * 9;
-  const cy = y - (1 - f) * 6;
+ *  more than the summit (a mountain is widest where it sprawls), the
+ *  band's own lobe field (v9) makes its outline disagree with its
+ *  neighbours', a breath of high-frequency noise breaks the edge,
+ *  and each band drifts on its own centre so the rings are never
+ *  concentric. `bi` is the band index, or -1 for the shared base. */
+function terrainPath(ctx, f, seed, bi = -1) {
+  const noise = edgeNoise(seed, 0.055);
+  const [cx, cy] = bandCentre(f, bi);
   ctx.beginPath();
   for (let i = 0; i <= 48; i += 1) {
     const a = (i / 48) * Math.PI * 2;
-    const rr = r * f * (1 + LOBE(a) * 0.19 * (1.25 - f * 0.55)) * noise[i % 36];
+    const rr = bandRadius(a, f, bi, noise);
     const px = cx + Math.cos(a) * rr;
     const py = cy + Math.sin(a) * rr * 0.94;
     if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -107,27 +147,27 @@ export function drawTerrainBands(ctx) {
     // layered cone is not a disc problem — it is the whole point.
     ctx.save();
     ctx.translate(4, 5);
-    terrainPath(ctx, band.f, band.seed);
+    terrainPath(ctx, band.f, band.seed, bi);
     ctx.fillStyle = 'rgba(30,19,10,0.28)';
     ctx.fill();
     ctx.restore();
-    terrainPath(ctx, band.f, band.seed);
+    terrainPath(ctx, band.f, band.seed, bi);
     ctx.fillStyle = band.fill;
     ctx.fill();
     const innerF = bi + 1 < BANDS.length ? BANDS[bi + 1].f : 0.30;
-    const { x, y, r } = VOLCANO;
-    const cx = x - (1 - band.f) * 9;
-    const cy = y - (1 - band.f) * 6;
+    const { r } = VOLCANO;
+    const [cx, cy] = bandCentre(band.f, bi);
     const frnd = mulberry32(4300 + bi * 7);
     ctx.save();
-    terrainPath(ctx, band.f, band.seed);
+    terrainPath(ctx, band.f, band.seed, bi);
     ctx.clip();
     fibre(ctx, 4600 + bi, cx - r * band.f, cy - r * band.f, r * band.f * 2, r * band.f * 2, 150, 0.05);
     // Scree: loose paper grit stippled along the band.
+    const screeNoise = edgeNoise(band.seed, 0.055);
     for (let i = 0; i < 90; i += 1) {
       const a = frnd() * Math.PI * 2;
       const fr = innerF + (band.f - innerF) * frnd();
-      const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
+      const rr = bandRadius(a, fr, bi, screeNoise);
       ctx.fillStyle = frnd() > 0.5 ? 'rgba(30,19,10,0.35)' : 'rgba(240,220,175,0.3)';
       ctx.beginPath();
       ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.94, 0.7 + frnd() * 1.2, 0, Math.PI * 2);
@@ -135,7 +175,7 @@ export function drawTerrainBands(ctx) {
     }
     ctx.restore();
     // The torn core along the ring's edge.
-    terrainPath(ctx, band.f, band.seed);
+    terrainPath(ctx, band.f, band.seed, bi);
     ctx.strokeStyle = 'rgba(253,247,231,0.30)';
     ctx.lineWidth = 1.3;
     ctx.stroke();
