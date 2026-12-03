@@ -2,10 +2,14 @@
 // in a real race state and names the system it shows, and since the
 // volcano woke up each shot is a different beat of the one rule:
 // shot 1 the calm before (lava at lap-1 level, the rule on the
-// masthead), shot 2 the flood on lap 5, shot 3 the eruption on lap 4,
-// and shot 4 the finish of the canonical exhibition race — simulated
-// live by sim/exhibition-race.js, stops, eruption and all, so the
-// classification and its strategy story are the sim's own numbers.
+// masthead), shot 2 the bridge pack on lap 5 (four cars gambling on
+// the deck, the closest camera of the set), shot 3 the flood on
+// lap 5, and shot 4 the eruption on lap 4. The finish of the
+// canonical exhibition race — simulated live by
+// sim/exhibition-race.js, stops, eruption and all — is what a
+// player sees on the results screen after a race; stageShot(5)
+// still stages it, and its classification and strategy story are
+// the sim's own numbers.
 
 import { SIM_SUMMARY } from './sim-summary.js';
 import { mainPath, pointAt } from './track/circuit-shape.js';
@@ -75,6 +79,68 @@ export function stageShot(n, race, smoke) {
     return { screen: 'title' };
   }
   if (n === 2) {
+    // LAP 5 — the bridge pack. The lava is at its highest (level 4)
+    // and four cars gamble on the deck in one frame: VESK leading
+    // the pack out, MIRA ahead of the player, TALO behind on a
+    // no-stop burn — while SOLA takes the flooded long way at frame
+    // right and JUNIPER follows her through the serpent. The closest
+    // camera of the set: the pack is the subject, the deck the stage.
+    baseRace(race, 40.80);
+    race.lava.level = 4;
+    race.eruption.phase = 'done';
+    race.eruption.firedLap = 4;
+    for (const rock of race.eruption.rocks) rock.landed = true;
+    const t = race.player.timing;
+    t.splits = [
+      { sector: 1, time: 3.42, lap: 4 },
+      { sector: 2, time: 3.61, lap: 4 },
+      { sector: 3, time: 3.55, lap: 4 },
+      { sector: 1, time: 3.41, lap: 5 },
+    ];
+    t.bestSector = [3.38, 3.49, 3.50];
+    t.sector = 2;
+    setCar(byName.VESK, { lap: 5, frac: 0.715, path: shortcutPath, lateral: -8, speed: 266, wear: 80, best: 7.28, stops: 1, stopLap: 3, cool: true });
+    setCar(byName.MIRA, { lap: 5, frac: 0.672, path: shortcutPath, lateral: 10, speed: 258, wear: 83, best: 7.40, stops: 1, stopLap: 3, cool: true });
+    setCar(race.player, { lap: 5, frac: 0.644, path: shortcutPath, lateral: -8, speed: 270, wear: 71, best: 7.92, stops: 1, stopLap: 3, cool: true });
+    race.player.onBridge = true;
+    race.player.drifting = true;
+    race.player.exhaust = true;
+    race.player.angle += 0.14;
+    seedDriftCloud(smoke, race.player.x, race.player.y, race.player.angle);
+    setCar(byName.TALO, { lap: 5, frac: 0.598, path: shortcutPath, lateral: 8, speed: 254, wear: 49, best: 7.05 });
+    byName.TALO.exhaust = true;
+    setCar(byName.SOLA, { lap: 5, frac: 0.595, lateral: -10, speed: 231, wear: 88, best: 7.57, stops: 1, stopLap: 4, cool: true });
+    setCar(byName.JUNIPER, { lap: 5, frac: 0.575, lateral: 12, speed: 238, wear: 94, best: 8.18, stops: 1, stopLap: 4, cool: true });
+    setCar(byName.ORIN, { lap: 5, frac: 0.30, lateral: 10, speed: 244, wear: 91, best: 8.40, stops: 1, stopLap: 2, cool: true });
+    setCar(byName.BRAM, { lap: 5, frac: 0.45, lateral: -12, speed: 236, wear: 89, best: 8.03 });
+    race.player.timing.lastLap = 8.31;
+    const player = race.player;
+    const ahead = byName.MIRA;
+    const gap = gapSeconds(ahead, player);
+    const level = 4;
+    const saving = bridgeSavingAtLevel(245, level);
+    return {
+      screen: 'race',
+      rail: true,
+      cam: { mode: 'zoom', cx: 962, cy: 425, scale: 2.25, squash: 0.90 },
+      banner: {
+        title: 'LAP 5/5 · THE BRIDGE — FOUR CARS GAMBLE ON THE DECK',
+        sub: `lava level 5 · the deck burns ${deckHeatRate(level).toFixed(1)}%/s · the bridge saves ${saving.toFixed(2)} s and ${BRIDGE_SAVES_METRES} m · the long way is flooded`,
+      },
+      tags: [
+        { x: player.x, y: player.y - 26, dx: -235, dy: -6, head: `DECK HEAT ${deckHeatRate(level).toFixed(1)}%/S`, sub: `COOL ×${COOL_BURN_FACTOR} — stopped lap 3 · tyres ${Math.round(player.tyres.wear)}%` },
+        { x: ahead.x, y: ahead.y - 26, dx: -120, dy: 30, head: `MIRA ${formatGap(gap)} AHEAD`, sub: 'same deck · same heat' },
+        { x: byName.SOLA.x, y: byName.SOLA.y - 26, dx: -170, dy: 92, head: 'THE LONG WAY', sub: `+${saving.toFixed(2)} s · grip −25% in the flood` },
+      ],
+      cards: [
+        { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: `lap 5: deck ${deckHeatRate(level).toFixed(1)}%/s · the switch is flooded`, sub2: `lava pressure ${lavaPressurePct(level)}% — the highest it gets` },
+        { kicker: 'THE GAMBLE', head: `BRIDGE SAVES ${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter — paid for in tyres`, sub2: `cool compound pays ${(deckHeatRate(level) * COOL_BURN_FACTOR).toFixed(1)}%/s up here` },
+        { kicker: 'THE FIELD', head: 'FOUR CARS ON THE DECK', sub: 'VESK leads the pack out · MIRA holds second', sub2: `TALO never stopped — ${Math.round(byName.TALO.tyres.wear)}% and burning` },
+        { kicker: 'THE LONG WAY', head: 'SOLA SAVES HER TYRES', sub: `${floodMetres(level)} m of the serpent is under lava`, sub2: `grip −25% in the flood — she loses the ${saving.toFixed(2)} s anyway` },
+      ],
+    };
+  }
+  if (n === 3) {
     // LAP 5 — the flood. The lava is at its highest, Cinder Switch is
     // under it, and the player (stopped lap 3, on COOL tyres) is
     // chasing MIRA through the water for the last podium place.
@@ -146,7 +212,7 @@ export function stageShot(n, race, smoke) {
       ],
     };
   }
-  if (n === 3) {
+  if (n === 4) {
     // LAP 4 — the eruption. The lava has just reached level 3, sector
     // 2 is under a rockfall, VESK has already been hit on the deck,
     // and the next rock is telegraphed beside MIRA in the serpent.
@@ -231,9 +297,11 @@ export function stageShot(n, race, smoke) {
       ],
     };
   }
-  // Shot 4: the finish of the canonical exhibition race — run the
-  // real sim (autopilot player, pit personalities, the eruption) and
-  // lay its own classification over the results screen.
+  // Shot 5 (not a submitted screenshot): the finish of the canonical
+  // exhibition race — run the real sim (autopilot player, pit
+  // personalities, the eruption) and lay its own classification over
+  // the results screen, as a player sees it after a race.
+  if (n !== 5) return { screen: 'title' };
   const ex = runExhibitionRace(race.seed || 7);
   // Tripwire: the committed sim summary must describe this same race.
   if (JSON.stringify(ex.finishOrder) !== JSON.stringify(SIM_SUMMARY.race.finishOrder)

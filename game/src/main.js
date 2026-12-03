@@ -82,7 +82,7 @@ function frame(now) {
   }
   ctx.restore();
   if (screen === SCREEN_TITLE && shotNumber === 1) window.__shotReady = true;
-  if (screen === SCREEN_RESULTS && shotNumber === 4) window.__shotReady = true;
+  if (screen === SCREEN_RESULTS && shotNumber >= 1) window.__shotReady = true;
   announce();
 }
 requestAnimationFrame(frame);
