@@ -85,6 +85,48 @@ export function drawAsphalt(ctx) {
       strokePts(ctx, arcPoints(c.frac - 0.022, c.frac + 0.02, lat), 11, 'rgba(16,14,19,0.20)');
     }
   }
+  // The Serpent earns heavier rubber than anywhere else on the lap:
+  // a second, darker pair of arcs laid wider through its five apexes,
+  // where a season of cars has polished the racing line to a shine.
+  const SERPENT = [0.483, 0.532, 0.575, 0.626, 0.676];
+  for (const f of SERPENT) {
+    for (const lat of [-17, 13]) {
+      strokePts(ctx, arcPoints(f - 0.03, f + 0.026, lat), 13, 'rgba(13,11,16,0.30)');
+    }
+    for (const lat of [-25, 21]) {
+      strokePts(ctx, arcPoints(f - 0.026, f + 0.02, lat), 8, 'rgba(13,11,16,0.15)');
+    }
+  }
+  // Rubber marbles: the little balls of torn tyre that collect just
+  // off the racing line at the Serpent's exits, on both aprons.
+  const mrnd = mulberry32(4711);
+  ctx.fillStyle = 'rgba(18,16,20,0.5)';
+  for (const f of SERPENT) {
+    for (let i = 0; i < 20; i += 1) {
+      const ff = f + (mrnd() - 0.5) * 0.07;
+      const lat = (mrnd() > 0.5 ? 1 : -1) * (53 + mrnd() * 21);
+      const p = pointAt(mainPath, ff * mainPath.length);
+      ctx.beginPath();
+      ctx.arc(p.x + -p.dy * lat, p.y + p.dx * lat, 1.1 + mrnd() * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Tar cracks worrying the west climb: jagged dark seams stitched
+  // across the tarmac where the hill moves in the heat.
+  const crnd = mulberry32(881);
+  ctx.strokeStyle = 'rgba(14,12,16,0.42)';
+  ctx.lineWidth = 1.6;
+  for (const f of [0.10, 0.145, 0.175]) {
+    ctx.beginPath();
+    for (let lat = -40; lat <= 40; lat += 10) {
+      const p = pointAt(mainPath, f * mainPath.length);
+      const jx = (crnd() - 0.5) * 7;
+      const px = p.x + -p.dy * lat + p.dx * jx;
+      const py = p.y + p.dx * lat + p.dy * jx;
+      if (lat === -40) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
   // Edge lines and the dashed centre line.
   for (const lat of [-(TRACK_HALF_WIDTH - 4), TRACK_HALF_WIDTH - 4]) {
     const pts = [];

@@ -44,6 +44,25 @@ export function drawGrandstand(ctx) {
   ctx.fillRect(x - 6, y - 12, w + 12, 3);
   ctx.fillStyle = '#4a4238';
   for (const px of [x - 2, x + w - 2]) ctx.fillRect(px, y - 2, 4, 6);
+  // Bunting strung under the roof: a sagging line of pennants in team
+  // colours — race day dressing, not architecture.
+  ctx.strokeStyle = 'rgba(40,30,24,0.6)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, y + 1);
+  ctx.quadraticCurveTo(x + w / 2, y + 9, x + w + 4, y + 1);
+  ctx.stroke();
+  for (let i = 0; i < 11; i += 1) {
+    const f = (i + 0.5) / 11;
+    const bx = x - 4 + (w + 8) * f;
+    const by = y + 1 + Math.sin(f * Math.PI) * 4.6;
+    ctx.fillStyle = COLOURS[(i * 3 + 2) % COLOURS.length];
+    ctx.beginPath();
+    ctx.moveTo(bx - 4.4, by);
+    ctx.lineTo(bx + 4.4, by);
+    ctx.lineTo(bx, by + 7.6);
+    ctx.closePath(); ctx.fill();
+  }
   // Flags above the roof: poles with small team-colour pennants.
   for (let i = 0; i < 5; i += 1) {
     const fx = x + 14 + i * ((w - 28) / 4);

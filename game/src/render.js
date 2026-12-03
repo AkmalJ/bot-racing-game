@@ -20,6 +20,12 @@ import { drawPalms } from './scene/palms.js';
 import { drawRocks } from './scene/rocks.js';
 import { drawAsh } from './scene/ashfall.js';
 import { drawSeaSparkle, drawFoam } from './look/foam-edge.js';
+import { drawCoastline } from './look/coastline.js';
+import { drawBoats } from './scene/boats.js';
+import { drawEmberCracks } from './look/ember-cracks.js';
+import { drawTrackside } from './look/trackside.js';
+import { drawCloudShadows } from './scene/cloud-shadows.js';
+import { drawExhaust } from './feel/exhaust-puffs.js';
 import { drawGantry } from './scene/gantry.js';
 import { drawEmbers } from './feel/ember-particles.js';
 import { drawDuskLight } from './scene/dusk-light.js';
@@ -51,7 +57,10 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawSeaSparkle(ctx);
   drawIsland(ctx);
   drawFoam(ctx);
+  drawCoastline(ctx);
+  drawBoats(ctx);
   drawLavaRiver(ctx, t);
+  drawEmberCracks(ctx, t);
   drawVolcano(ctx, t);
   drawAsphalt(ctx);
   drawKerbs(ctx);
@@ -63,13 +72,18 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawBoostPads(ctx, t);
   drawGrandstand(ctx);
   drawPitBuildings(ctx, withLabels);
+  drawTrackside(ctx);
   drawPalms(ctx);
   drawRocks(ctx);
   if (withLabels) drawCornerLabels(ctx);
   drawParticles(ctx, smoke);
   const order = [...race.cars].sort((a, b) => a.y - b.y);
-  for (const car of order) drawCar(ctx, car, car === race.player);
+  for (const car of order) {
+    drawCar(ctx, car, car === race.player);
+    if (car.exhaust) drawExhaust(ctx, car);
+  }
   drawEmbers(ctx, t);
+  drawCloudShadows(ctx);
   if (race.weather && race.weather.kind === 'ashfall') drawAsh(ctx, race.ashParts, t);
   endCamera(ctx);
   drawDuskLight(ctx, cam);

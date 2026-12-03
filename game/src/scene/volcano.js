@@ -1,14 +1,17 @@
 // volcano.js — Mt Ember itself, drawn as a place and not a blob: a
-// shaded cone with terraced slopes and gullies (volcano-shading.js),
-// three lava flows running down from the rim — the eastern one feeds
-// the river — a glowing crater lake inside a broken rim, and a soft
-// smoke plume leaning east. Its name is lettered on the southern
-// flank, clear of the road.
+// cone whose ground is modelled by volcano-terrain.js (irregular
+// elevation bands, gullies, scorch, foothills), lit by
+// volcano-shading.js, with three lava flows running down from the
+// rim — the eastern one feeds the river — and a glowing crater lake
+// with its own crust plates inside a broken, shadowed rim. Its name
+// is lettered on the southern flank, clear of the road.
 
 import { VOLCANO } from '../track/circuit-shape.js';
 import { textOnWorld } from '../look/panel.js';
 import { CREAM, FONT_UI } from '../look/palette.js';
+import { mulberry32 } from '../look/rng.js';
 import { drawConeShading, drawCraterRim, drawPlume } from './volcano-shading.js';
+import { drawTerrainBands, drawScorch, drawFoothills, coneFootprintPath } from './volcano-terrain.js';
 
 export function drawVolcano(ctx, t) {
   const { x, y, r } = VOLCANO;
@@ -20,32 +23,76 @@ export function drawVolcano(ctx, t) {
   skirt.addColorStop(1, 'rgba(52,36,22,0)');
   ctx.fillStyle = skirt;
   ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, Math.PI * 2); ctx.fill();
-  // Cone base: a warm radial gradient, lit toward the crater.
+  // Cone base: a warm radial gradient, lit toward the crater — laid
+  // on the same wobbling footprint the terrain bands use, so the
+  // mountain's outline is a contour line, not a compass circle.
   const cone = ctx.createRadialGradient(x - r * 0.25, y - r * 0.2, 10, x, y, r);
   cone.addColorStop(0, '#9c6c48');
   cone.addColorStop(0.5, '#7a563c');
   cone.addColorStop(0.82, '#5b4030');
   cone.addColorStop(1, '#453122');
   ctx.fillStyle = cone;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  // Terraces, flank light and shadow, gullies, crater glow.
+  coneFootprintPath(ctx, 1.05, 4099, 0.17);
+  ctx.fill();
+  // The ground itself: elevation bands with broken contour edges and
+  // gullies, then the light on them, then the scorch the wind drags
+  // south-east, then the foothill rubble softening the base.
+  drawTerrainBands(ctx);
   drawConeShading(ctx);
+  drawScorch(ctx);
+  drawFoothills(ctx);
   // Lava flows from the rim: east (feeds the river), south, north-west.
-  // Each runs a dark cooling edge under a bright molten core.
-  ctx.lineCap = 'round';
-  for (const [ang, len, w] of [[0.32, 0.98, 13], [1.35, 0.82, 9], [-2.25, 0.74, 8]]) {
+  // Each is a filled ribbon sampled along its curve — wide where it
+  // spills, narrow where it thins, edges wobbling — because a stroked
+  // round-cap line reads as a pipe and a ribbon reads as melt.
+  for (const [ang, len, w, seed] of [[0.32, 0.98, 13, 61], [1.35, 0.82, 9, 62], [-2.25, 0.74, 8, 63]]) {
     const gx = x + Math.cos(ang) * r * 0.3;
     const gy = y + Math.sin(ang) * r * 0.3;
     const ex = x + Math.cos(ang) * r * len;
     const ey = y + Math.sin(ang) * r * len;
     const mx = x + Math.cos(ang + 0.22) * r * len * 0.55;
     const my = y + Math.sin(ang + 0.22) * r * len * 0.55;
-    for (const [ww, cc] of [[w + 3.5, '#7a2408'], [w, '#d6540d'], [w * 0.5, '#ff8c1a']]) {
+    const frnd = mulberry32(seed);
+    const wob = [];
+    for (let i = 0; i <= 8; i += 1) wob.push(0.85 + frnd() * 0.35);
+    const ribbon = (scale) => {
+      const left = [];
+      const right = [];
+      for (let i = 0; i <= 8; i += 1) {
+        const t = i / 8;
+        const px = (1 - t) * (1 - t) * gx + 2 * (1 - t) * t * mx + t * t * ex;
+        const py = (1 - t) * (1 - t) * gy + 2 * (1 - t) * t * my + t * t * ey;
+        let tx = 2 * (1 - t) * (mx - gx) + 2 * t * (ex - mx);
+        let ty = 2 * (1 - t) * (my - gy) + 2 * t * (ey - my);
+        const tl = Math.hypot(tx, ty) || 1;
+        tx /= tl; ty /= tl;
+        const profile = 0.5 + 0.62 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.62);
+        const hw = w * profile * wob[i] * scale;
+        left.push([px + -ty * hw, py + tx * hw]);
+        right.push([px - -ty * hw, py - tx * hw]);
+      }
       ctx.beginPath();
-      ctx.moveTo(gx, gy);
-      ctx.quadraticCurveTo(mx, my, ex, ey);
-      ctx.strokeStyle = cc; ctx.lineWidth = ww; ctx.stroke();
-    }
+      left.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+      right.reverse().forEach(([px, py]) => ctx.lineTo(px, py));
+      ctx.closePath();
+    };
+    ribbon(1.9); ctx.fillStyle = 'rgba(255,110,20,0.14)'; ctx.fill();
+    ribbon(1.22); ctx.fillStyle = '#7a2408'; ctx.fill();
+    ribbon(1.0); ctx.fillStyle = '#d6540d'; ctx.fill();
+    ribbon(0.48); ctx.fillStyle = '#ff8c1a'; ctx.fill();
+    if (seed === 61) { ribbon(0.16); ctx.fillStyle = '#ffd23f'; ctx.fill(); }
+  }
+  // Two crust plates cooling on the eastern flow's surface.
+  for (const [fx, fy, fw, fh] of [[0.55, 0.17, 8, 4.6], [0.79, 0.26, 6.4, 3.8]]) {
+    ctx.save();
+    ctx.translate(x + fx * r, y + fy * r);
+    ctx.rotate(0.32);
+    ctx.fillStyle = 'rgba(52,22,10,0.88)';
+    ctx.beginPath(); ctx.ellipse(0, 0, fw, fh, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,170,60,0.7)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(0, 0, fw, fh, 0, -0.5, 0.9); ctx.stroke();
+    ctx.restore();
   }
   // Crater: dark bowl, broken rim, molten lake with a breathing pulse.
   ctx.fillStyle = '#33241a';
@@ -57,6 +104,30 @@ export function drawVolcano(ctx, t) {
   lake.addColorStop(1, '#d6540d');
   ctx.fillStyle = lake;
   ctx.beginPath(); ctx.ellipse(x, y, 27 * pulse + 4, 23 * pulse + 3, 0, 0, Math.PI * 2); ctx.fill();
+  // Crust plates drifting on the lake, like the river's — the crater
+  // is cooling skin over melt, not a painted disc of orange.
+  const crustRnd = mulberry32(606);
+  for (const [pa, pd, ps] of [[0.7, 15, 9.5], [2.5, 13, 7.5], [4.3, 16, 8.5], [5.6, 11, 6]]) {
+    const px = x + Math.cos(pa) * pd;
+    const py = y + Math.sin(pa) * pd * 0.9;
+    const verts = 5 + Math.floor(crustRnd() * 2);
+    ctx.beginPath();
+    for (let vi = 0; vi <= verts; vi += 1) {
+      const va = (vi / verts) * Math.PI * 2 + crustRnd() * 0.3;
+      const vr = ps * (0.7 + crustRnd() * 0.45);
+      const vx = px + Math.cos(va) * vr;
+      const vy = py + Math.sin(va) * vr * 0.72;
+      if (vi === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#5a2c10';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,190,90,0.5)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(px, py, ps * 0.92, 3.4, 5.1);
+    ctx.stroke();
+  }
   drawCraterRim(ctx);
   textOnWorld(ctx, 'MT EMBER', x, y + r + 24, `800 16px ${FONT_UI}`, CREAM);
 }

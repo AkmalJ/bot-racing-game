@@ -28,7 +28,9 @@ export function drawCar(ctx, car, isPlayer) {
     ctx.fillStyle = 'rgba(230,225,210,0.7)';
     ctx.beginPath(); ctx.arc(tx + 4.5, ty + 2.3, 1.2, 0, Math.PI * 2); ctx.fill();
   }
-  // Rear wing.
+  // Rear wing, with the shadow it throws on the tail.
+  ctx.fillStyle = 'rgba(8,6,10,0.22)';
+  rr(ctx, -16.6, -8.6, 5.5, 22, 2); ctx.fill();
   ctx.fillStyle = car.dark;
   rr(ctx, -18, -11, 5.5, 22, 2); ctx.fill();
   // Body and livery stripe.
@@ -49,11 +51,16 @@ export function drawCar(ctx, car, isPlayer) {
   rr(ctx, -13, 3.4, 27, 5.2, 4);
   ctx.fillStyle = 'rgba(8,8,14,0.16)';
   ctx.fill();
-  // Cockpit and windshield.
+  // Cockpit and windshield, with a roof panel catching the dusk and
+  // a glint down the glass.
   ctx.fillStyle = car.dark;
   rr(ctx, -4, -6.4, 11, 12.8, 3.4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  rr(ctx, -3.2, -4.6, 5.6, 9.2, 2.2); ctx.fill();
   ctx.fillStyle = '#bfe9f7';
   rr(ctx, 3.2, -5.2, 5.4, 10.4, 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  rr(ctx, 6.9, -5.2, 1.7, 10.4, 1); ctx.fill();
   // Number disc on the nose.
   ctx.fillStyle = '#f7ead2';
   ctx.beginPath(); ctx.arc(11.5, 0, 5.6, 0, Math.PI * 2); ctx.fill();

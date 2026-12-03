@@ -85,6 +85,7 @@ export function stageShot(n, race, smoke) {
     setCar(byName.MIRA, { lap: 4, frac: 0.63, lateral: -14, speed: 249, wear: 74, best: 66.8 });
     setCar(race.player, { lap: 4, frac: 0.60, lateral: -8, speed: 268, wear: 62, best: 66.42 });
     race.player.drifting = true;
+    race.player.exhaust = true;
     race.player.angle += 0.20;
     seedDriftCloud(smoke, race.player.x, race.player.y, race.player.angle);
     setCar(byName.ORIN, { lap: 4, frac: 0.52, lateral: 16, speed: 244, wear: 77, best: 67.2 });
@@ -102,7 +103,7 @@ export function stageShot(n, race, smoke) {
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: 1055, cy: 430, scale: 1.75 },
+      cam: { mode: 'zoom', cx: 1150, cy: 450, scale: 2.0 },
       banner: { title: 'LAP 4/5 · EMBER HAIRPIN — DRIFTING ON 62% TYRES', sub: 'sector 3 of 3 · chasing MIRA for the podium · three serpent corners still to come this lap' },
       tags: [
         { x: player.x, y: player.y - 26, dx: -64, head: 'DRIFT · TYRES 62%', sub: 'wear +2.6%/s' },

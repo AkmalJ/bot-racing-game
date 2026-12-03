@@ -19,4 +19,13 @@ export function drawSea(ctx, rect) {
   glow.addColorStop(1, 'rgba(255,140,40,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+  // Deep water at the frame's corners: the sea darkens away from the
+  // island's lit shallows, so the eye stays on the land.
+  for (const [cx, cy] of [[rect.x, rect.y], [rect.x + rect.w, rect.y], [rect.x, rect.y + rect.h], [rect.x + rect.w, rect.y + rect.h]]) {
+    const deep = ctx.createRadialGradient(cx, cy, 10, cx, cy, rect.w * 0.52);
+    deep.addColorStop(0, 'rgba(5,17,23,0.26)');
+    deep.addColorStop(1, 'rgba(5,17,23,0)');
+    ctx.fillStyle = deep;
+    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+  }
 }
