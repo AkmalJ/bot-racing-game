@@ -116,16 +116,22 @@ export function drawPitLaneSurface(ctx) {
     ctx.lineTo(x, y);
   }
   ctx.closePath();
-  ctx.fillStyle = '#dbc59e'; // pale warm concrete, opaque
+  ctx.fillStyle = '#9c8f7a'; // medium warm-grey concrete, opaque —
+  // clearly lighter/warmer than the road's dark asphalt, not glaring
   ctx.fill();
   // Stall lines across the apron at the box gaps (boxes at world
   // x 600/658/716/774, each 50 wide): the seams between stalls,
-  // pencil-dark on the concrete, under everything that works on it.
-  ctx.strokeStyle = 'rgba(58,50,48,0.45)';
+  // painted white on the concrete, under everything that works on it.
+  ctx.strokeStyle = 'rgba(252,248,238,0.9)';
   ctx.lineWidth = 2;
   for (const sx of [598, 654, 712, 770, 826]) {
     ctx.beginPath(); ctx.moveTo(sx, 557); ctx.lineTo(sx, 575); ctx.stroke();
   }
+  // Solid white edge line along the lane's south edge, just north
+  // of the pit wall: the lane's own painted boundary.
+  ctx.strokeStyle = 'rgba(252,248,238,0.95)';
+  ctx.lineWidth = 2.6;
+  strokeLat(ctx, 22.5, F0, F1);
   // The dashed boundary line, repainted on the concrete in
   // pit-lane.js's own style.
   ctx.strokeStyle = 'rgba(247,234,210,0.85)';
