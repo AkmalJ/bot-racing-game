@@ -16,6 +16,15 @@ export function drawLighthouse(ctx) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-2.42);
+  // v11: a third, wider, fainter sheet under the two below, so the
+  // beam's edge feathers into the sea instead of ending on a line.
+  ctx.fillStyle = 'rgba(255,236,170,0.05)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-172, -36);
+  ctx.lineTo(-172, 36);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = 'rgba(255,236,170,0.13)';
   ctx.beginPath();
   ctx.moveTo(0, 0);

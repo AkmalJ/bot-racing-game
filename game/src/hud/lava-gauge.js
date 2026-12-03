@@ -17,7 +17,9 @@ const LAVA_HOT = '#ff7d16';
 export function drawLavaGauge(ctx, level, x, y, w) {
   text(ctx, 'LAVA — MT EMBER RISING', x, y, `800 11px ${FONT_UI}`, RED);
   text(ctx, `LAP ${level + 1}`, x + w, y, `800 11px ${FONT_UI}`, INK, 'right');
-  const pipW = 24;
+  // v11: pips narrowed (24 → 18) — at 24 the row ran under the
+  // right-aligned DECK rate text and the last pip hid behind it.
+  const pipW = 18;
   const gap = 3;
   for (let i = 0; i <= MAX_LAVA_LEVEL; i += 1) {
     const px = x + i * (pipW + gap);

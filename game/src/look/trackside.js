@@ -134,10 +134,14 @@ function marshalPost(ctx, x, y, flagColor) {
  *  its top corners, island brand in bold ink — readable at title
  *  scale, quiet at race scale. */
 function sponsorBoard(ctx, x, y, label, stripe, seed = 0) {
-  // v9: boards are cut per sign, not stamped — width wanders a few
-  // units per board and the tilt is a touch drunker.
+  // v9: boards are cut per sign, not stamped — the tilt is a touch
+  // drunker per board. v11: the board is cut to FIT its brand — the
+  // width is the measured ink plus a margin, so no label ever spills
+  // past the board's edge into its neighbour (the old fixed width
+  // let CINDER COFFEE and MAGMA TYRES overflow into the next sign).
   const brnd = mulberry32(6300 + seed * 29);
-  const bw = 56 + brnd() * 8;
+  ctx.font = `800 10.5px ${FONT_UI}`;
+  const bw = Math.max(56, Math.ceil(ctx.measureText(label).width) + 18) + (brnd() - 0.5) * 4;
   const hw = bw / 2;
   ctx.save();
   ctx.translate(x, y);
@@ -187,18 +191,26 @@ export function drawTrackside(ctx) {
   p = at(0.058, out + 3); marshalPost(ctx, p.x, p.y, GOLD);
   p = at(0.532, -(out + 3)); marshalPost(ctx, p.x, p.y, '#d64541');
   p = at(0.757, out + 3); marshalPost(ctx, 868, 524, '#4cc9f0');
-  // Sponsor boards along the harbour straight's south shore.
-  p = at(0.83, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'MAGMA TYRES', '#d64541', 1);
-  p = at(0.86, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'EMBER OIL', GOLD, 2);
-  p = at(0.895, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'LAVA COLA', '#4cc9f0', 3);
-  // The north straight's shore carries its own row of boards, and
-  // the west climb and the run to Bridge Landing get one each —
-  // the straights are where a sponsor wants to be seen.
-  p = at(0.295, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'BASALT BANK', '#2ec4b6', 4);
-  p = at(0.325, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'CINDER COFFEE', '#c23b31', 5);
-  p = at(0.355, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'EMBER OIL', GOLD, 6);
+  // Sponsor boards along the harbour straight's south shore: an
+  // even rhythm (0.044 of a lap apart), brands alternating, and
+  // the row stops clear of the helipad's new home by Bridge
+  // Landing. v11 reorganised this row — the old spacing put two
+  // MAGMA TYRES boards close enough to collide.
+  p = at(0.788, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'MAGMA TYRES', '#d64541', 1);
+  p = at(0.832, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'EMBER OIL', GOLD, 2);
+  p = at(0.876, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'LAVA COLA', '#4cc9f0', 3);
+  // The other shores, v11: the old north row (three boards in 0.06
+  // of a lap, wedged between the Crater Crest and Summit Sweep
+  // signs and the gold flag pole) was the busiest 200 units in the
+  // game. Now the north straight carries ONE board with air around
+  // it, the NE shore — empty before — takes two, and BASALT BANK
+  // moved to the west climb, the emptiest shore of all. Every
+  // board stands clear of every corner sign.
+  p = at(0.318, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'CINDER COFFEE', '#c23b31', 5);
+  p = at(0.415, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'EMBER OIL', GOLD, 6);
+  p = at(0.452, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'MAGMA TYRES', '#d64541', 8);
+  p = at(0.10, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'BASALT BANK', '#2ec4b6', 4);
   p = at(0.16, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'LAVA COLA', '#4cc9f0', 7);
-  p = at(0.80, -(out + 1)); sponsorBoard(ctx, p.x, p.y, 'MAGMA TYRES', '#d64541', 8);
   // Tyre walls on the insides of the three corners that bite:
   // Cinder Bend (stopping before the steam vent's ground), the
   // Ember Hairpin, and the flooded Cinder Switch.

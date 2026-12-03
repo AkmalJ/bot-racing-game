@@ -143,7 +143,10 @@ export function drawIsland(ctx) {
   ctx.fill();
   ctx.restore();
   infieldPath(ctx);
-  ctx.fillStyle = '#86643f';
+  // v11 hierarchy: the infield stock deepened a step (#86643f →
+  // #7e5f3a) so the cone and the lava river — the frame's heroes —
+  // sit a value-step proud of the ground they stand on.
+  ctx.fillStyle = '#7e5f3a';
   ctx.fill();
   ctx.save();
   infieldPath(ctx);

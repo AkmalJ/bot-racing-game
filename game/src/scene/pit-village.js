@@ -246,5 +246,8 @@ export function drawPitVillage(ctx) {
   tower(ctx, 428, 356);
   crane(ctx, 838, 452);
   safetyCar(ctx, 872, 500);
-  helipad(ctx, 548, 664);
+  // v11: the helipad moved east along the south shore — its old
+  // spot sat directly under the sponsor row, so the boards hid the
+  // ring's top half. By Bridge Landing it has the apron to itself.
+  helipad(ctx, 905, 664);
 }

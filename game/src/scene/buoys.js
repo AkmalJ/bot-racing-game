@@ -6,13 +6,19 @@
 
 import { gelSquiggle } from '../look/paper.js';
 
-/** Hand-placed off the probed shore: every buoy sits in open sea,
- *  clear of the sand, the rocks and the boats' lanes. */
+/** Placed by measurement, v11: every buoy stands at least 124
+ *  units from the racing line, which puts it a clear 13+ units
+ *  beyond the sand sheet's widest wobble — in open sea, clear of
+ *  the sand, the rocks and the boats' lanes. (The v10 list claimed
+ *  this but a probe showed most of the ring at 80–99 units: on the
+ *  apron, not in the water. The two north-strip buoys were dropped
+ *  — that sea is a 25-unit strip with no honest room for a mark;
+ *  its corners are covered by the NW and NE buoys instead.) */
 export const BUOYS = [
-  [128, 180], [118, 300], [126, 430], [150, 560], // the west line
-  [420, 30], [700, 26], [950, 40], [1050, 120], // the north line
-  [1238, 240], [1246, 400], [1230, 540], // the east line
-  [700, 700], [950, 694], [1150, 672], // the south line
+  [128, 180], [93, 294], [82, 433], [122, 575], // the west line
+  [215, 24], [950, 40], // the north corners
+  [1075, 42], [1262, 229], [1280, 377], [1261, 567], // the east line ([1075,42] also clears the NE beach bulge sheet, which reaches past the shore outline there)
+  [951, 700], [1150, 672], // the south line
   [60, 560], // the harbour mark
 ];
 

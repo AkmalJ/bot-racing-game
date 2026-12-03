@@ -123,7 +123,11 @@ export function stageShot(n, race, smoke) {
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: 1100, cy: 512, scale: 1.85, squash: 0.88 },
+      // v11 restage: the camera stepped 58 units west so the frame's
+      // left edge stops slicing the MAGMA TYRES board, ORIN's car
+      // and the safety car in half — the vent, the player and the
+      // flood apex now compose across the middle of the frame.
+      cam: { mode: 'zoom', cx: 1042, cy: 512, scale: 1.85, squash: 0.88 },
       banner: {
         title: 'LAP 5/5 · CINDER SWITCH — THE SERPENT IS UNDER LAVA',
         sub: `lava level 5 · flooded tarmac grips at −25% · the bridge saves ${saving.toFixed(2)} s — and burns ${deckHeatRate(level).toFixed(1)}%/s`,
@@ -132,7 +136,7 @@ export function stageShot(n, race, smoke) {
         { x: player.x, y: player.y - 26, dx: -78, head: 'COOL TYRES · 74%', sub: 'stopped lap 3 · deck burn ×0.55' },
         { x: ahead.x, y: ahead.y - 26, dx: -128, dy: 56, head: `MIRA ${formatGap(gap)} AHEAD`, sub: 'in the flood · pace ×0.78' },
         { x: 1087, y: 537, dx: 208, dy: -168, head: 'FLOODING · GRIP −25%', sub: `${floodMetres(level)} m of lava over the apex` },
-        { x: 1039, y: 467, dx: -235, dy: -95, head: 'STEAM VENT', sub: 'the puff shoves you wide' },
+        { x: 1039, y: 467, dx: -17, dy: -30, head: 'STEAM VENT', sub: 'the puff shoves you wide' },
       ],
       cards: [
         { kicker: 'ONE RULE', head: 'THE LAVA RISES EVERY LAP', sub: `lap 5: deck ${deckHeatRate(level).toFixed(1)}%/s · the switch is flooded`, sub2: `lava pressure ${lavaPressurePct(level)}% — the highest it gets` },
@@ -200,7 +204,7 @@ export function stageShot(n, race, smoke) {
       if (d < bestD) { bestD = d; deckAnchor = p; }
     }
     const tags = [
-      { x: byName.VESK.x, y: byName.VESK.y - 26, dx: -190, dy: 10, head: 'ROCK HIT', sub: `spin · tyres −${ROCK_TYRE_DAMAGE}%` },
+      { x: byName.VESK.x, y: byName.VESK.y - 26, dx: -213, dy: 10, head: 'ROCK HIT', sub: `spin · tyres −${ROCK_TYRE_DAMAGE}%` },
       { x: player.x, y: player.y - 26, head: `BRIDGE −${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter · COOL ×0.55` },
       { x: deckAnchor.x, y: deckAnchor.y, dx: -228, dy: 26, head: 'DECK HEAT', sub: `TYRES +${deckHeatRate(level).toFixed(1)}%/S` },
     ];
