@@ -5,9 +5,10 @@
 // their keep: the lane in front of these boxes (look/pit-lane.js) is
 // where a stop for COOL tyres is won or lost.
 
-import { text } from './panel.js';
+import { text, rr } from './panel.js';
 import { CREAM, FONT_UI } from './palette.js';
 import { tiltFor } from './paper.js';
+import { handRRPath } from './handcut.js';
 
 const BUNTING_COLOURS = ['#ef476f', '#ffd23f', '#4cc9f0', '#06d6a0', '#f77f00'];
 
@@ -41,6 +42,168 @@ function drawLaneBunting(ctx) {
 
 const ROOFS = ['#ef476f', '#4cc9f0', '#ffd23f', '#06d6a0'];
 const CREWS = [3, 2, 4, 2]; // silhouettes per box
+
+// ---------------------------------------------------------------------------
+// THE STOP ITSELF — a staged pit stop in the lane in front of box 2,
+// drawn only when a staging asks for it (race.pitStopStaged, set by
+// the cover staging): the spare car up on its jack with the front
+// offside wheel OFF, three crew in orange working it, tyre stacks
+// and the fuel rig along the apron. It is world dressing, not a
+// ninth race car: no name, no number, no tower entry — the eight
+// drivers are all out on the straight, and this is the crew earning
+// their keep on the car that stays home. The lane here runs west
+// (path angle ≈ π at frac 0.845, lane centre lat 38 ≈ (665, 563));
+// every piece sits inside the lane band (lat 24–54), clear of the
+// racing surface south of the dashed line and of the box fronts.
+
+const STOP = { x: 665, y: 562 }; // the stopped car, lane centre
+
+/** One crew figure: paper head + cap over a suit-coloured body.
+ *  `kneel` shortens the body and adds the bent leg tick. */
+function crewFigure(ctx, x, y, suit, kneel) {
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.beginPath(); ctx.ellipse(x + 2, y + 4.5, 4.6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = suit;
+  if (kneel) {
+    rr(ctx, x - 2.8, y - 1.5, 5.6, 5.6, 2); ctx.fill();
+    ctx.strokeStyle = suit; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x + 1, y + 3.6); ctx.lineTo(x + 5.2, y + 4.6); ctx.stroke();
+  } else {
+    rr(ctx, x - 2.8, y - 2.5, 5.6, 7.6, 2); ctx.fill();
+  }
+  ctx.fillStyle = '#2a2018';
+  ctx.beginPath(); ctx.arc(x, y - 4.4, 2.7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = suit;
+  ctx.beginPath(); ctx.arc(x, y - 5.1, 2.7, Math.PI, Math.PI * 2); ctx.fill();
+}
+
+/** A stack of loose tyres on the apron: dark rings piled, the top
+ *  one's hub showing. */
+function tyreStack(ctx, x, y, n) {
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.beginPath(); ctx.ellipse(x + 2, y + 3.5, 8.4, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < n; i += 1) {
+    const ty = y - i * 2.3;
+    ctx.fillStyle = '#241f22';
+    ctx.beginPath(); ctx.ellipse(x, ty, 7.6, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(240,235,220,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(x, ty, 7.6, 5.6, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  const top = y - (n - 1) * 2.3;
+  ctx.fillStyle = '#57504e';
+  ctx.beginPath(); ctx.ellipse(x, top, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+/** The spare car on its jack, drawn with the race cars' own paper
+ *  grammar (look/cars grammar: dark under-piece, colour piece, pale
+ *  cut edge) in the crew's cream-and-orange — and one wheel missing,
+ *  because that is the whole point of the scene. Local frame: front
+ *  is +x; the caller rotates it onto the lane's westward heading,
+ *  which puts the missing front wheel on the south side, facing the
+ *  road and the viewer. */
+function stoppedCar(ctx) {
+  ctx.fillStyle = 'rgba(30,19,10,0.20)';
+  ctx.beginPath(); ctx.ellipse(6, 8, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(30,19,10,0.26)';
+  ctx.beginPath(); ctx.ellipse(4, 5, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+  // Tyres: three on, one off. The off corner keeps its bare hub.
+  for (const [tx, ty] of [[-12, -12], [-12, 9], [9, 9]]) {
+    ctx.fillStyle = '#241f22';
+    rr(ctx, tx, ty, 9, 4.6, 2); ctx.fill();
+    ctx.fillStyle = 'rgba(240,235,220,0.8)';
+    ctx.beginPath(); ctx.arc(tx + 4.5, ty + 2.3, 1.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#8a8578';
+  ctx.beginPath(); ctx.arc(13.5, -9.7, 2.1, 0, Math.PI * 2); ctx.fill();
+  const cut = 9091;
+  ctx.fillStyle = '#3a3230'; // rear wing piece
+  handRRPath(ctx, -18, -11, 5.5, 22, 2, cut + 1, 0.55); ctx.fill();
+  ctx.fillStyle = '#3a3230'; // dark under-piece
+  handRRPath(ctx, -16, -10.5, 33, 21, 7, cut + 2, 0.85); ctx.fill();
+  ctx.fillStyle = '#f2f0e9'; // cream body
+  handRRPath(ctx, -14.5, -9, 30, 18, 6, cut + 3, 0.8); ctx.fill();
+  ctx.strokeStyle = 'rgba(253,247,231,0.55)';
+  ctx.lineWidth = 1.1;
+  handRRPath(ctx, -14.5, -9, 30, 18, 6, cut + 3, 0.8); ctx.stroke();
+  // Twin orange stripes — the crew's livery, no roundel, no number.
+  ctx.fillStyle = '#f77f00';
+  ctx.fillRect(-14, -7.4, 29, 3.6);
+  ctx.fillRect(-14, 3.8, 29, 3.6);
+  ctx.fillStyle = '#3a3230'; // cockpit
+  handRRPath(ctx, -4, -6.4, 11, 12.8, 3.4, cut + 4, 0.5); ctx.fill();
+  ctx.fillStyle = '#bfe0ea'; // windshield
+  handRRPath(ctx, 3.2, -5.2, 5.4, 10.4, 2, cut + 5, 0.45); ctx.fill();
+  ctx.fillStyle = '#ffd98f';
+  for (const ly of [-6.2, 6.2]) { ctx.beginPath(); ctx.arc(16.6, ly, 1.7, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#e0483a';
+  for (const ly of [-6.2, 6.2]) { ctx.beginPath(); ctx.arc(-17.6, ly, 1.5, 0, Math.PI * 2); ctx.fill(); }
+}
+
+export function drawPitStopScene(ctx) {
+  const SUIT = '#f77f00';
+  // Apron kit first: tyre stacks in front of boxes 1 and 3, the
+  // toolbox, the fuel rig against box 2's front.
+  tyreStack(ctx, 626, 557, 3);
+  tyreStack(ctx, 728, 557, 2);
+  ctx.fillStyle = '#241f22'; // one flat spare beside the short stack
+  ctx.beginPath(); ctx.ellipse(739, 559, 6.5, 4.8, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#57504e';
+  ctx.beginPath(); ctx.ellipse(739, 559, 2.9, 2, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  rr(ctx, 607, 551, 13, 7, 2); ctx.fill();
+  ctx.fillStyle = '#3a3540'; // toolbox
+  rr(ctx, 605, 547, 13, 7, 2); ctx.fill();
+  ctx.strokeStyle = CREAM; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(608.5, 550.5); ctx.lineTo(614.5, 550.5); ctx.stroke();
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  rr(ctx, 697, 555, 14, 9, 2); ctx.fill();
+  ctx.fillStyle = '#c23b31'; // fuel rig
+  rr(ctx, 695, 546, 14, 9, 2); ctx.fill();
+  ctx.fillStyle = CREAM;
+  rr(ctx, 697, 543.5, 10, 3, 1.5); ctx.fill();
+  ctx.fillStyle = '#ffd98f';
+  ctx.beginPath(); ctx.arc(705, 550.5, 1.6, 0, Math.PI * 2); ctx.fill();
+  // The hose: from the rig, arcing south to the car's rear quarter.
+  ctx.strokeStyle = 'rgba(35,32,43,0.8)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(697, 555);
+  ctx.quadraticCurveTo(694, 570, 686, 571);
+  ctx.stroke();
+  // The trolley jack under the car's front, handle trailing south.
+  ctx.fillStyle = '#c23b31';
+  rr(ctx, 643, 567, 13, 5, 2); ctx.fill();
+  ctx.strokeStyle = '#3a3230'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(646, 571); ctx.lineTo(639, 577); ctx.stroke();
+  // The car itself, turned onto the lane's westward heading.
+  ctx.save();
+  ctx.translate(STOP.x, STOP.y);
+  ctx.rotate(Math.PI + tiltFor(STOP.x, STOP.y, 0.03));
+  stoppedCar(ctx);
+  ctx.restore();
+  // The wheel that came off, lying flat south of the front corner.
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.beginPath(); ctx.ellipse(650, 580, 7, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#241f22';
+  ctx.beginPath(); ctx.ellipse(648, 577, 6.6, 5, 0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#57504e';
+  ctx.beginPath(); ctx.ellipse(648, 577, 3, 2.1, 0.2, 0, Math.PI * 2); ctx.fill();
+  // The crew: one kneeling at the bare hub with the wheel gun, one
+  // at the rear quarter on the hose, one behind the car with the
+  // fresh tyre standing ready.
+  crewFigure(ctx, 639, 575, SUIT, true);
+  ctx.fillStyle = '#23202b'; // the wheel gun, pointed at the hub
+  rr(ctx, 645, 570, 4.6, 3.2, 1); ctx.fill();
+  crewFigure(ctx, 685, 576, SUIT, false);
+  crewFigure(ctx, 681, 549, SUIT, false);
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.beginPath(); ctx.ellipse(690, 556, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#241f22'; // the fresh tyre, upright and waiting
+  ctx.beginPath(); ctx.ellipse(689, 553, 3.4, 5.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#57504e';
+  ctx.beginPath(); ctx.ellipse(689, 553, 1.5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+}
 /** The four boxes' footprints, shared with the shadow pass. */
 export const PIT_BOXES = ROOFS.map((_, i) => ({ x: 600 + i * 58, y: 522, w: 50, h: 26 }));
 

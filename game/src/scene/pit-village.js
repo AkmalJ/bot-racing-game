@@ -11,7 +11,7 @@
 import { mainPath, LAVA_RIVER, VOLCANO } from '../track/circuit-shape.js';
 import { fillSheet, tracePts, tornPoints, paperChunk, tape, tiltFor, pencilEllipse } from '../look/paper.js';
 import { mulberry32 } from '../look/rng.js';
-import { text } from '../look/panel.js';
+import { text, rr } from '../look/panel.js';
 import { FONT_UI, INK } from '../look/palette.js';
 
 function distToPath(x, y) {
@@ -99,33 +99,60 @@ function tent(ctx, x, y, color, seed) {
   ctx.closePath(); ctx.fill();
 }
 
-/** A transporter: cab and a long cream trailer with a team stripe. */
+/** A race transporter: a team-liveried trailer — the team's colour
+ *  worn loud, EMBER GP lettered across the roof, a chequer strip
+ *  closing the rear — behind a matching cab. (It used to be a cream
+ *  box with a thin stripe and read, at cover distance, as a bus;
+ *  the livery, the lettering and the chequer are what make it a
+ *  racing truck instead.) */
 function transporter(ctx, x, y, ang, stripe, seed) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ang + tiltFor(x, y, 0.02));
   ctx.fillStyle = 'rgba(30,19,10,0.28)';
-  ctx.fillRect(-26 + 4, -9 + 5, 56, 19);
-  // Trailer.
-  ctx.fillStyle = '#efe6cf';
-  ctx.fillRect(-28, -9, 40, 18);
-  ctx.fillStyle = stripe;
-  ctx.fillRect(-28, -3, 40, 5);
-  ctx.strokeStyle = 'rgba(35,32,43,0.5)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(-28, -9, 40, 18);
-  // Cab.
-  ctx.fillStyle = '#3a3540';
-  ctx.fillRect(13, -8, 15, 16);
-  ctx.fillStyle = '#9fc6d8';
-  ctx.fillRect(21, -6, 6, 12);
-  // Wheels.
+  ctx.fillRect(-26 + 4, -9 + 5, 58, 20);
+  // Wheels: dark pieces tucked at the body's edges, the way the
+  // race cars wear theirs — bogies under the trailer, one pair
+  // under the cab.
   ctx.fillStyle = '#17141c';
-  for (const wx of [-22, -14, 18]) {
-    ctx.beginPath(); ctx.arc(wx, -10, 2.6, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(wx, 10, 2.6, 0, Math.PI * 2); ctx.fill();
+  for (const [wx, wy] of [[-23, -11], [-23, 7.8], [-14, -11], [-14, 7.8], [19, -11], [19, 7.8]]) {
+    rr(ctx, wx, wy, 7.5, 3.4, 1.6); ctx.fill();
   }
-  tape(ctx, -8, -9, 18, 0.04, 7);
+  // Trailer: the dark under-piece, then the team's colour, then
+  // the pale cut edge — the race cars' paper grammar at truck size.
+  ctx.fillStyle = '#23202b';
+  rr(ctx, -29, -10.5, 42, 21, 3); ctx.fill();
+  ctx.fillStyle = stripe;
+  rr(ctx, -28, -9.5, 40, 19, 2.5); ctx.fill();
+  ctx.strokeStyle = 'rgba(253,247,231,0.5)';
+  ctx.lineWidth = 1;
+  rr(ctx, -28, -9.5, 40, 19, 2.5); ctx.stroke();
+  // The chequer strip closing the rear of the trailer.
+  for (let r = 0; r < 2; r += 1) {
+    for (let i = 0; i < 5; i += 1) {
+      ctx.fillStyle = (i + r) % 2 === 0 ? '#17141c' : '#f7ead2';
+      ctx.fillRect(-28 + i * 1.9, -9.5 + r * 9.5, 1.9, 9.5);
+    }
+  }
+  // Roof pods: two pale air-con boxes riding the roof.
+  ctx.fillStyle = 'rgba(247,234,210,0.85)';
+  rr(ctx, -18, -7.6, 7, 4.2, 1.5); ctx.fill();
+  rr(ctx, 3, -7.6, 7, 4.2, 1.5); ctx.fill();
+  // The name across the roof, in cream, with its gold rule.
+  text(ctx, 'EMBER GP', -7.5, 5.4, `800 10px ${FONT_UI}`, '#f7ead2', 'center');
+  ctx.fillStyle = '#f2c14e';
+  ctx.fillRect(-19, 7.3, 23, 1.6);
+  // Cab: charcoal with the team's colour on its roof, a pale-blue
+  // windshield at the front and amber lamps.
+  ctx.fillStyle = '#23202b';
+  rr(ctx, 13, -9.5, 17, 19, 3); ctx.fill();
+  ctx.fillStyle = stripe;
+  rr(ctx, 15.5, -6.8, 9, 13.6, 2); ctx.fill();
+  ctx.fillStyle = '#9fc6d8';
+  rr(ctx, 25.5, -6.4, 3.6, 12.8, 1.6); ctx.fill();
+  ctx.fillStyle = '#ffd98f';
+  for (const ly of [-6.8, 6.8]) { ctx.beginPath(); ctx.arc(29.6, ly, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  tape(ctx, -8, -9.5, 18, 0.04, 7);
   ctx.restore();
 }
 

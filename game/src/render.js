@@ -12,7 +12,7 @@ import { drawBridgeDeck } from './look/bridge-deck.js';
 import { drawStartLine, drawGates } from './look/start-line.js';
 import { drawBoostPads } from './look/pad-glow.js';
 import { drawGrandstand, drawHairpinStand } from './look/crowd.js';
-import { drawPitBuildings } from './look/pit-buildings.js';
+import { drawPitBuildings, drawPitStopScene } from './look/pit-buildings.js';
 import { drawPitLane } from './look/pit-lane.js';
 import { drawFlood } from './scene/flood-pools.js';
 import { drawEruptionFx, drawEruptionVignette } from './scene/eruption-fx.js';
@@ -89,6 +89,10 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawGrandstand(ctx);
   drawHairpinStand(ctx);
   drawPitBuildings(ctx, withLabels);
+  // The staged pit stop (cover staging only): a set piece in the
+  // lane in front of box 2. Live races and every other staging
+  // leave the lane as it was.
+  if (race && race.pitStopStaged) drawPitStopScene(ctx);
   drawPitVillage(ctx);
   drawTrackside(ctx);
   drawPalms(ctx);

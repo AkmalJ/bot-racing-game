@@ -91,6 +91,10 @@ export function stageShot(n, race, smoke) {
     race.lava.level = 4;
     race.eruption.phase = 'done';
     race.eruption.firedLap = 4;
+    // The pit lane behind the pack is WORKING: the crew has the
+    // spare car up on its jack in front of box 2 (look/pit-buildings
+    // drawPitStopScene) — a set piece for this cover only.
+    race.pitStopStaged = true;
     for (const rock of race.eruption.rocks) rock.landed = true;
     const t = race.player.timing;
     t.splits = [
