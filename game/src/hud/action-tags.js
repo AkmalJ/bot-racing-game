@@ -22,6 +22,10 @@ function drawTag(ctx, sx, sy, head, sub) {
   const h = sub ? 46 : 30;
   const x = sx - w / 2;
   const y = sy - h;
+  // The tag is a scrap of cream paper pinned over the action: its
+  // shadow falls on the world first, then the pointer, then the tag.
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 7); ctx.fill();
   // Pointer first, so the panel overlaps its root.
   ctx.fillStyle = CREAM;
   ctx.beginPath();
@@ -33,6 +37,10 @@ function drawTag(ctx, sx, sy, head, sub) {
   ctx.fillStyle = CREAM;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+  // A pin through the tag's top: a gold head with an ink rim.
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath(); ctx.arc(sx, y + 1, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
   text(ctx, head, sx, y + (sub ? 21 : 20), `800 15px ${FONT_UI}`, INK, 'center');
   if (sub) text(ctx, sub, sx, y + 38, `700 11.5px ${FONT_UI}`, RED, 'center');
 }

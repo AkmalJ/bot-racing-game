@@ -11,6 +11,7 @@ import { deckHeatRate, lavaLevelForLap } from '../sim/lava-rise.js';
 import { lossCard } from '../race/lost-time.js';
 import { rr, text } from '../look/panel.js';
 import { CREAM_DARK, INK, INK_SOFT, RED, FONT_UI } from '../look/palette.js';
+import { fibre, tape } from '../look/paper.js';
 
 export function drawTeachingCards(ctx, cards) {
   const gap = 10;
@@ -18,9 +19,19 @@ export function drawTeachingCards(ctx, cards) {
   cards.forEach((card, i) => {
     const x = 16 + i * (w + gap);
     const y = 632;
+    // Paper cards taped into the bottom bar: sheet shadow first,
+    // then the stock, its fibre, its ink edge, and one tape strip
+    // across the top — the same grammar as the world's sheets.
+    ctx.fillStyle = 'rgba(30,19,10,0.20)';
+    rr(ctx, x + 3, y + 4, w, 64, 8); ctx.fill();
     ctx.fillStyle = CREAM_DARK;
     rr(ctx, x, y, w, 64, 8); ctx.fill();
+    ctx.save();
+    rr(ctx, x, y, w, 64, 8); ctx.clip();
+    fibre(ctx, 2400 + i * 131, x, y, w, 64, 46, 0.05);
+    ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    tape(ctx, x + w / 2, y + 1, 52, i % 2 === 0 ? -0.045 : 0.05, 11);
     text(ctx, card.kicker, x + 12, y + 19, `800 10.5px ${FONT_UI}`, RED);
     text(ctx, card.head, x + 12, y + 41, `800 16.5px ${FONT_UI}`, INK);
     text(ctx, card.sub, x + 12, y + 58, `600 11.5px ${FONT_UI}`, INK_SOFT);

@@ -6,7 +6,9 @@
 
 **EMBER GP: THE VOLCANO IS WAKING UP** — a top-down grand prix around a live volcano, ruled by one sentence: *every lap the lava rises, the bridge burns hotter and the serpent floods; pit for tyres or hold your position, and when it erupts, get out of the sector.*
 
-8 drivers, 5 laps, 12 corners, 3 sectors, 2 routes, 6 boost pads, 1 lava bridge, 1 eruption, and a pit lane that matters. Every lap the field reaches THE SPLIT: take the long way through the five-apex Serpent and keep your tyres, or gamble on the steel bridge over the lava river — 966 m shorter, worth about 1.25 s a lap on a dry track, and it burns tyres at a rate the volcano sets.
+**The whole island is cut from paper** — every sheet of the world (sea, sand, tarmac, lava, the cardboard bridge, the cars, even the HUD cards) is drawn as cut or torn paper on a kraft desk: layered sheets with soft offset shadows, torn edges with the pale core showing, fibre in every stock, tape on the loose corners, gel-pen foam and pencil-ring telegraphs. Nothing glows; in a paper world, brightness is a colour choice.
+
+8 drivers, 5 laps, 12 corners, 3 sectors, 2 routes, 6 boost pads, 1 lava bridge, 1 eruption, and a pit lane that matters. Every lap the field reaches THE SPLIT: take the long way through the five-apex Serpent and keep your tyres, or gamble on the cardboard bridge over the lava river — 966 m shorter, worth about 1.25 s a lap on a dry track, and it burns tyres at a rate the volcano sets.
 
 ## The one rule, as a system
 
@@ -26,7 +28,7 @@ Then open http://localhost:8080 — arrows or WASD to drive, Space to drift, and
 
 ## How it is built
 
-One job per file, folders named by the job: `game/src/track/` (circuit shape, lava bridge, boost pads, checkpoint gates), `game/src/physics/` (drift model, tyre wear, ash grip), `game/src/sim/` (the rising lava, the eruption, pit strategy, the autopilot, the exhibition race, the generated sim summary), `game/src/race/` (the grand prix, lap timing, sector timing, position tower, lost time, the strategy story), `game/src/ai/` (route choice, rubber banding, overtake lines, tyre nursing, pace notes), `game/src/feel/` (slipstream, drift smoke, ember particles, screen shake, camera), `game/src/scene/` (volcano and its shading, the flood pools, the eruption effects, bridge shadow, start gantry, palms, ashfall, dusk light), `game/src/look/` (island, asphalt, lava river and crust, bridge deck, the pit lane and buildings, sea, foam edge, grain, light glow, crowd), `game/src/cars/` (car sprite, liveries), `game/src/hud/` (top bar, timing rail, the lava gauge, teaching cards, action tags, event banner, results tables), `game/src/cup/` (points table, standings, calendar), plus `render.js`, `shots.js`, `input.js`, `audio.js` and `main.js`.
+One job per file, folders named by the job: `game/src/track/` (circuit shape, lava bridge, boost pads, checkpoint gates), `game/src/physics/` (drift model, tyre wear, ash grip), `game/src/sim/` (the rising lava, the eruption, pit strategy, the autopilot, the exhibition race, the generated sim summary), `game/src/race/` (the grand prix, lap timing, sector timing, position tower, lost time, the strategy story), `game/src/ai/` (route choice, rubber banding, overtake lines, tyre nursing, pace notes), `game/src/feel/` (slipstream, drift smoke, ember particles, screen shake, camera), `game/src/scene/` (volcano and its shading, the flood pools, the eruption effects, bridge shadow, start gantry, palms, ashfall, dusk light), `game/src/look/` (the paper toolkit — torn edges, sheet shadows, fibre, tape — plus island, asphalt, lava river and crust, bridge deck, the pit lane and buildings, sea, foam edge, grain, crowd), `game/src/cars/` (car sprite, liveries), `game/src/hud/` (top bar, timing rail, the lava gauge, teaching cards, action tags, event banner, results tables), `game/src/cup/` (points table, standings, calendar), plus `render.js`, `shots.js`, `input.js`, `audio.js` and `main.js`.
 
 ---
 

@@ -12,11 +12,19 @@ import { drawLavaGauge } from './lava-gauge.js';
 import { drawMinimap } from './minimap.js';
 import { rr, text } from '../look/panel.js';
 import { CREAM, INK, INK_SOFT, GOLD, RED, FONT_UI, RAIL_W } from '../look/palette.js';
+import { fibre } from '../look/paper.js';
 
 export function drawTimingRail(ctx, race) {
   const x0 = 1280 - RAIL_W;
+  // The rail is a tall strip of cream stock pinned beside the scene:
+  // its shadow falls left onto the world before the strip itself.
+  ctx.fillStyle = 'rgba(30,19,10,0.10)';
+  ctx.fillRect(x0 - 6, 64, 5, 560);
+  ctx.fillStyle = 'rgba(30,19,10,0.18)';
+  ctx.fillRect(x0 - 3, 64, 3, 560);
   ctx.fillStyle = CREAM;
   ctx.fillRect(x0, 64, RAIL_W, 560);
+  fibre(ctx, 1207, x0, 64, RAIL_W, 560, 300, 0.05);
   ctx.fillStyle = INK;
   ctx.fillRect(x0, 64, 3, 560);
   const p = race.player;

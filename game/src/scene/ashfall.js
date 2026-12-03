@@ -26,13 +26,16 @@ export function createAsh(seed) {
 
 export function drawAsh(ctx, parts, t) {
   if (!parts || !parts.length) return;
-  ctx.fillStyle = 'rgba(232,228,220,0.82)';
+  // Ash as tiny grey paper flecks, tumbling as they fall.
   for (const p of parts) {
     const y = (p.y + t * p.fall) % WORLD.height;
     const x = p.x + Math.sin(t * 0.9 + p.ph) * p.drift + t * 7 % WORLD.width;
-    ctx.beginPath();
-    ctx.arc(x % WORLD.width, y, p.r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(x % WORLD.width, y);
+    ctx.rotate(p.ph + t * 0.9);
+    ctx.fillStyle = 'rgba(228,224,216,0.8)';
+    ctx.fillRect(-p.r, -p.r * 0.55, p.r * 2, p.r * 1.1);
+    ctx.restore();
   }
   // A faint grey veil: ash in the air dulls the whole scene a touch.
   ctx.fillStyle = 'rgba(200,196,188,0.05)';

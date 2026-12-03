@@ -45,17 +45,16 @@ export function drawGantry(ctx) {
   // Posts caps.
   ctx.fillStyle = '#2c2833';
   for (const p of [a, b]) { ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill(); }
-  // Five light pods hanging along the truss, all red.
+  // Five light pods hanging along the truss, all red: dark paper
+  // housings with flat red paper lamps and a pale cut dot.
   for (let i = -2; i <= 2; i += 1) {
     const px = start.x + nx * i * 17;
     const py = start.y + ny * i * 17;
-    ctx.fillStyle = '#1d1a24';
+    ctx.fillStyle = '#2c2622';
     ctx.beginPath(); ctx.arc(px, py, 6.4, 0, Math.PI * 2); ctx.fill();
-    const g = ctx.createRadialGradient(px, py, 0.5, px, py, 5);
-    g.addColorStop(0, '#ff9a8a');
-    g.addColorStop(0.6, '#e33f33');
-    g.addColorStop(1, '#a11f16');
-    ctx.fillStyle = g;
+    ctx.fillStyle = '#d63a2e';
     ctx.beginPath(); ctx.arc(px, py, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,235,220,0.75)';
+    ctx.beginPath(); ctx.arc(px - 1.2, py - 1.2, 1.4, 0, Math.PI * 2); ctx.fill();
   }
 }

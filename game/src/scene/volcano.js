@@ -10,28 +10,23 @@ import { VOLCANO } from '../track/circuit-shape.js';
 import { textOnWorld } from '../look/panel.js';
 import { CREAM, FONT_UI } from '../look/palette.js';
 import { mulberry32 } from '../look/rng.js';
+import { blobPath } from '../look/paint.js';
 import { drawConeShading, drawCraterRim, drawPlume } from './volcano-shading.js';
 import { drawTerrainBands, drawScorch, drawFoothills, coneFootprintPath } from './volcano-terrain.js';
 
 export function drawVolcano(ctx, t) {
   const { x, y, r } = VOLCANO;
-  // Foothill apron: a wide, soft dark skirt so the cone sits IN the
-  // island instead of reading as a disc pasted onto it.
-  const skirt = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 1.45);
-  skirt.addColorStop(0, 'rgba(52,36,22,0.5)');
-  skirt.addColorStop(0.75, 'rgba(52,36,22,0.28)');
-  skirt.addColorStop(1, 'rgba(52,36,22,0)');
-  ctx.fillStyle = skirt;
-  ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, Math.PI * 2); ctx.fill();
-  // Cone base: a warm radial gradient, lit toward the crater — laid
-  // on the same wobbling footprint the terrain bands use, so the
+  // Foothill apron: a wide dark paper skirt under the cone — the
+  // bottom sheet of the mountain stack, torn edge out, so the cone
+  // sits IN the island's collage instead of floating over it.
+  blobPath(ctx, x, y, r * 1.24, 4098, 0.14, 0.94, 0.2);
+  ctx.fillStyle = 'rgba(74,50,28,0.42)';
+  ctx.fill();
+  // Cone base: one flat sheet of the darkest ring stock, laid on
+  // the same wobbling footprint the terrain bands use, so the
   // mountain's outline is a contour line, not a compass circle.
-  const cone = ctx.createRadialGradient(x - r * 0.25, y - r * 0.2, 10, x, y, r);
-  cone.addColorStop(0, '#9c6c48');
-  cone.addColorStop(0.5, '#7a563c');
-  cone.addColorStop(0.82, '#5b4030');
-  cone.addColorStop(1, '#453122');
-  ctx.fillStyle = cone;
+  // Its shadow is the bands' job (each ring shadows the next).
+  ctx.fillStyle = '#6e4526';
   coneFootprintPath(ctx, 1.05, 4099, 0.17);
   ctx.fill();
   // The ground itself: elevation bands with broken contour edges and
@@ -76,11 +71,16 @@ export function drawVolcano(ctx, t) {
       right.reverse().forEach(([px, py]) => ctx.lineTo(px, py));
       ctx.closePath();
     };
-    ribbon(1.9); ctx.fillStyle = 'rgba(255,110,20,0.14)'; ctx.fill();
-    ribbon(1.22); ctx.fillStyle = '#7a2408'; ctx.fill();
-    ribbon(1.0); ctx.fillStyle = '#d6540d'; ctx.fill();
-    ribbon(0.48); ctx.fillStyle = '#ff8c1a'; ctx.fill();
-    if (seed === 61) { ribbon(0.16); ctx.fillStyle = '#ffd23f'; ctx.fill(); }
+    // The flow's paper shadow, then its torn strips: deep red
+    // underlay, orange body, amber core — glued paper, not glow.
+    ctx.save();
+    ctx.translate(3.5, 4.5);
+    ribbon(1.06); ctx.fillStyle = 'rgba(30,19,10,0.25)'; ctx.fill();
+    ctx.restore();
+    ribbon(1.22); ctx.fillStyle = '#8f2812'; ctx.fill();
+    ribbon(1.0); ctx.fillStyle = '#e85d16'; ctx.fill();
+    ribbon(0.48); ctx.fillStyle = '#ffb52e'; ctx.fill();
+    if (seed === 61) { ribbon(0.16); ctx.fillStyle = '#ffd94d'; ctx.fill(); }
   }
   // Crust plates cooling on the flows' surfaces — each its own tone
   // and speckle, the way real crust rafts weather unevenly.
@@ -104,16 +104,18 @@ export function drawVolcano(ctx, t) {
     ctx.beginPath(); ctx.arc(-fw * 0.3, -fh * 0.3, 1.1, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-  // Crater: dark bowl, broken rim, molten lake with a breathing pulse.
-  ctx.fillStyle = '#33241a';
+  // Crater: a dark paper bowl, and the lake as three flat torn
+  //  discs of melt — deep red, orange, amber heart — breathing a
+  //  little with the mountain's pulse.
+  ctx.fillStyle = '#3a2415';
   ctx.beginPath(); ctx.ellipse(x, y, 37, 33, 0, 0, Math.PI * 2); ctx.fill();
   const pulse = 0.8 + 0.2 * Math.sin(t * 2.2);
-  const lake = ctx.createRadialGradient(x, y, 2, x, y, 27);
-  lake.addColorStop(0, '#ffe97a');
-  lake.addColorStop(0.55, '#ff8c1a');
-  lake.addColorStop(1, '#d6540d');
-  ctx.fillStyle = lake;
-  ctx.beginPath(); ctx.ellipse(x, y, 27 * pulse + 4, 23 * pulse + 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#c94a10';
+  ctx.beginPath(); ctx.ellipse(x, y, 29 * pulse + 4, 25 * pulse + 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f07c14';
+  ctx.beginPath(); ctx.ellipse(x, y, 21 * pulse + 3, 17 * pulse + 2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffb52e';
+  ctx.beginPath(); ctx.ellipse(x, y, 11 * pulse + 2, 9 * pulse + 1, 0, 0, Math.PI * 2); ctx.fill();
   // Crust plates drifting on the lake, like the river's — the crater
   // is cooling skin over melt, not a painted disc of orange.
   const crustRnd = mulberry32(606);

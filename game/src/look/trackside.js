@@ -9,6 +9,7 @@
 import { mainPath, pointAt, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { text } from './panel.js';
 import { FONT_UI, GOLD } from './palette.js';
+import { tape, tiltFor } from './paper.js';
 
 function at(frac, lat) {
   const p = pointAt(mainPath, frac * mainPath.length);
@@ -71,19 +72,28 @@ function marshalPost(ctx, x, y, flagColor) {
   ctx.closePath(); ctx.fill();
 }
 
-/** A sponsor board: dark panel, island brand in bold cream, gold
- *  stripe — readable at title scale, quiet at race scale. */
+/** A sponsor board: a little paper sign on two sticks, taped at
+ *  its top corners, island brand in bold ink — readable at title
+ *  scale, quiet at race scale. */
 function sponsorBoard(ctx, x, y, label, stripe) {
-  ctx.fillStyle = 'rgba(15,12,8,0.32)';
-  ctx.fillRect(x - 27, y + 8, 58, 4);
-  ctx.fillStyle = '#4a4238';
-  ctx.fillRect(x - 22, y + 2, 4, 8);
-  ctx.fillRect(x + 18, y + 2, 4, 8);
-  ctx.fillStyle = '#23202b';
-  ctx.fillRect(x - 30, y - 11, 60, 15);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tiltFor(x, y, 0.02));
+  ctx.fillStyle = 'rgba(30,19,10,0.28)';
+  ctx.fillRect(-27 + 3, 8 + 3, 58, 4);
+  ctx.fillStyle = '#6b5636';
+  ctx.fillRect(-22, 2, 4, 8);
+  ctx.fillRect(18, 2, 4, 8);
+  ctx.fillStyle = '#f7ead2';
+  ctx.fillRect(-30, -11, 60, 15);
+  ctx.strokeStyle = '#23202b'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(-30, -11, 60, 15);
   ctx.fillStyle = stripe;
-  ctx.fillRect(x - 30, y - 11, 60, 3);
-  text(ctx, label, x, y + 1.5, `800 10.5px ${FONT_UI}`, '#f7ead2', 'center');
+  ctx.fillRect(-30, -11, 60, 3);
+  tape(ctx, -18, -11, 20, -0.05, 8);
+  tape(ctx, 18, -11, 20, 0.06, 8);
+  text(ctx, label, 0, 1.5, `800 10.5px ${FONT_UI}`, '#23202b', 'center');
+  ctx.restore();
 }
 
 /** The chequered flag at the finish, on a tall pole. */

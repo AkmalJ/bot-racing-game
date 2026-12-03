@@ -15,7 +15,7 @@ export function drawMasthead(ctx) {
   ctx.fillRect(20, 50, 148, 4);
   text(ctx, 'THE VOLCANO IS WAKING UP — EVERY LAP THE LAVA RISES, THE BRIDGE BURNS HOTTER, THE SERPENT FLOODS', 640, 40, `800 12.5px ${FONT_UI}`, RED, 'center');
   text(ctx, 'EMBER CUP · ROUND 5 OF 6', 1264, 28, `800 14px ${FONT_UI}`, INK, 'right');
-  text(ctx, `MAGMA ISLE · ${CIRCUIT_KM} KM · DUSK`, 1264, 50, `700 12px ${FONT_UI}`, INK_SOFT, 'right');
+  text(ctx, `MAGMA ISLE · ${CIRCUIT_KM} KM · CUT FROM PAPER`, 1264, 50, `700 12px ${FONT_UI}`, INK_SOFT, 'right');
 }
 
 /** The results screen's bar: what happened, and where it leaves the cup. */

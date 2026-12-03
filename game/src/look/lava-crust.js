@@ -1,13 +1,15 @@
-// lava-crust.js — the cooling skin of the lava river: dark crust
-// plates drifting on the surface, each with one lit edge where the
-// melt shows through, and the wider glow pool where the river spreads
-// across the infield before it threads the serpent. The molten body
-// and flow streaks live in lava-river.js; this is its surface.
+// lava-crust.js — the cooling skin of the lava river, as paper:
+// the banks are a crackle field of dark basalt paper plates (jittered
+// cells whose gaps are the cracks), the pool where the river spreads
+// is layered torn ellipses of orange stock, and the crust plates
+// drifting on the melt are little dark paper chunks, each with a
+// bright cut sliver on its downstream edge where the melt shows.
+// The molten body lives in lava-river.js; this is its surface.
 
-import { LAVA_RIVER } from '../track/circuit-shape.js';
-import { glowPool } from './light-glow.js';
+import { LAVA_RIVER, mainPath, VOLCANO, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { mulberry32 } from './rng.js';
 import { plateCells, fillPlate, distToPolyline, makeNoise, blobPath } from './paint.js';
+import { paperChunk } from './paper.js';
 
 function riverPoint(f) {
   const segs = LAVA_RIVER.length - 1;
@@ -20,25 +22,40 @@ function riverPoint(f) {
 }
 
 /**
- * The basalt banks: a crackle field of dark plates flanking the
- * whole river, laid before the melt so the channel cuts through
- * them. The seam bed is ember-dark near the channel and dead black
- * further out; each plate is an irregular polygon shrunk off its
- * cell, so the gaps read as cracks, and plates near the melt catch
- * a faint orange rim from the heat.
+ * The basalt banks: a crackle field of dark paper plates flanking
+ * the whole river, laid before the melt so the channel cuts through
+ * them. Each plate is an irregular polygon shrunk off its cell, so
+ * the gaps read as cracks; plates near the melt carry a thin orange
+ * cut edge — paper heat, not a glow.
  */
 export function drawBasaltBanks(ctx) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  // The banks live on the island: clip the whole pass to the land
+  // (the road samples pushed out to the sand's outer edge), so no
+  // plate ever floats in the sea past the east shore.
+  ctx.save();
+  ctx.beginPath();
+  mainPath.samples.forEach((p, i) => {
+    let dx = p.x - VOLCANO.x;
+    let dy = p.y - VOLCANO.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    const x = p.x + dx * (TRACK_HALF_WIDTH + 52);
+    const y = p.y + dy * (TRACK_HALF_WIDTH + 52);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.clip();
   const bed = (w, c) => {
     ctx.beginPath();
     LAVA_RIVER.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
     ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke();
   };
-  bed(150, '#17100b');
-  bed(118, '#38220f');
+  bed(150, '#241a12');
+  bed(118, '#3d2a18');
   const field = makeNoise(8301);
-  const tones = ['#2e2019', '#3a281c', '#463222', '#241a12', '#52402c'];
+  const tones = ['#37281c', '#43301e', '#4f3a24', '#2c2016', '#5a452a'];
   for (const cell of plateCells(8302, 520, 210, 760, 450, 31)) {
     const d = distToPolyline(cell.cx, cell.cy, LAVA_RIVER);
     if (d < 21 || d > 72) continue;
@@ -53,78 +70,52 @@ export function drawBasaltBanks(ctx) {
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.closePath();
-      ctx.strokeStyle = 'rgba(255,110,30,0.16)';
+      ctx.strokeStyle = 'rgba(255,120,30,0.28)';
       ctx.lineWidth = 1.1;
       ctx.stroke();
     }
   }
+  ctx.restore();
 }
 
-/** The spread: where the river widens into a glowing pool mid-infield. */
+/** The spread: where the river widens into a pool mid-infield —
+ *  three torn paper ellipses, hottest at the middle, with dark
+ *  crust rafts cooling on top. */
 export function drawLavaPool(ctx, t) {
   const p = riverPoint(0.38);
-  const pulse = 0.85 + 0.15 * Math.sin(t * 1.7);
-  glowPool(ctx, p.x, p.y, 86 * pulse, '255,110,20', 0.30);
-  ctx.fillStyle = '#c24e0a';
-  ctx.beginPath(); ctx.ellipse(p.x, p.y, 44, 25, 0.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff8c1a';
-  ctx.beginPath(); ctx.ellipse(p.x, p.y, 32, 17, 0.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffd23f';
-  ctx.beginPath(); ctx.ellipse(p.x - 4, p.y - 2, 15, 8, 0.5, 0, Math.PI * 2); ctx.fill();
-  // Crust rafts cooling on the pool, toned like the river's plates.
-  const prnd = mulberry32(850);
-  for (const [ox, oy, pr, ptone] of [[-16, -6, 10, '#4a2812'], [12, 5, 8, '#38200e'], [2, -11, 6, '#5a3418']]) {
-    blobPath(ctx, p.x + ox, p.y + oy, pr, 851 + Math.floor(prnd() * 40), 0.4, 0.62, 0.5);
-    ctx.fillStyle = ptone;
-    ctx.globalAlpha = 0.92;
+  const layers = [
+    [46, 26, '#b3371e'], [34, 18, '#e85d16'], [17, 9, '#ffb52e'],
+  ];
+  layers.forEach(([rx, ry, tone], i) => {
+    blobPath(ctx, p.x, p.y, rx, 860 + i * 7, 0.22, ry / rx, 0.5);
+    ctx.fillStyle = tone;
     ctx.fill();
-    ctx.globalAlpha = 1;
+  });
+  // Crust rafts: dark paper chunks on the pool.
+  for (const [ox, oy, pr] of [[-16, -6, 9], [12, 5, 7.5], [2, -11, 5.5]]) {
+    paperChunk(ctx, p.x + ox, p.y + oy, pr, 870 + Math.floor(pr * 10), '#4a2c14', { verts: 6, squash: 0.62, rot: 0.5 });
   }
 }
 
-/** Drifting crust plates: angular polygons, each its own dark tone,
- *  tiling the melt so the bright gaps between them read as seams.
- *  The downstream edge of each plate is lit where fresh melt laps
- *  it. A plate keeps its seeded shape as it drifts, like real crust. */
-const CRUST_TONES = ['rgba(52,22,10,0.92)', 'rgba(66,30,12,0.92)', 'rgba(40,18,8,0.94)', 'rgba(58,32,14,0.92)'];
+/** Drifting crust plates: angular paper chunks, each its own dark
+ *  tone, tiling the melt so the bright gaps between them read as
+ *  seams. A plate keeps its seeded shape as it drifts. */
+const CRUST_TONES = ['#472410', '#57300f', '#38200c', '#4f2c12'];
 export function drawCrust(ctx, t) {
   for (let i = 0; i < 15; i += 1) {
     const f = ((i / 15) + t * 0.011) % 1;
     const p = riverPoint(f);
-    const ang = Math.atan2(p.dy, p.dx);
     const w = 11 + (i % 4) * 4.5;
-    const rnd = mulberry32(900 + i * 7);
-    const verts = [];
-    const nv = 6;
-    for (let vi = 0; vi < nv; vi += 1) {
-      const va = ang + (vi / nv) * Math.PI * 2 + (rnd() - 0.5) * 0.4;
-      const vr = w * (0.68 + rnd() * 0.45);
-      verts.push([p.x + Math.cos(va) * vr, p.y + Math.sin(va) * vr * 0.62]);
-    }
-    ctx.beginPath();
-    verts.forEach(([vx, vy], vi) => (vi === 0 ? ctx.moveTo(vx, vy) : ctx.lineTo(vx, vy)));
-    ctx.closePath();
-    ctx.fillStyle = CRUST_TONES[i % CRUST_TONES.length];
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(18,7,2,0.4)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    // Lit downstream edge: the side the current pushes against.
+    paperChunk(ctx, p.x, p.y, w * 0.82, 900 + i * 7, CRUST_TONES[i % CRUST_TONES.length], { verts: 6, squash: 0.62 });
+    // The bright cut sliver on the downstream edge.
     const dl = Math.hypot(p.dx, p.dy) || 1;
     const dxu = p.dx / dl;
     const dyu = p.dy / dl;
-    let bestEdge = 0;
-    let bestDot = -Infinity;
-    for (let vi = 0; vi < nv; vi += 1) {
-      const a = verts[vi];
-      const b = verts[(vi + 1) % nv];
-      const dot = ((a[0] + b[0]) / 2 - p.x) * dxu + ((a[1] + b[1]) / 2 - p.y) * dyu;
-      if (dot > bestDot) { bestDot = dot; bestEdge = vi; }
-    }
-    const ea = verts[bestEdge];
-    const eb = verts[(bestEdge + 1) % nv];
-    ctx.strokeStyle = 'rgba(255,170,60,0.8)';
+    ctx.strokeStyle = 'rgba(255,170,60,0.85)';
     ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(ea[0], ea[1]); ctx.lineTo(eb[0], eb[1]); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p.x + dxu * w * 0.5 - dyu * w * 0.3, p.y + dyu * w * 0.5 + dxu * w * 0.3);
+    ctx.lineTo(p.x + dxu * w * 0.62 + dyu * w * 0.25, p.y + dyu * w * 0.62 - dxu * w * 0.25);
+    ctx.stroke();
   }
 }

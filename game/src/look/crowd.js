@@ -16,9 +16,11 @@ const FLAG_RND = mulberry32(31);
 
 export function drawGrandstand(ctx) {
   const { x, y, w, h } = GRANDSTAND;
-  // Long dusk shadow pooling south-east of the stand.
-  ctx.fillStyle = 'rgba(15,12,10,0.32)';
-  ctx.beginPath(); ctx.ellipse(x + w / 2 + 7, y + h + 4, w / 2, 9, 0, 0, Math.PI * 2); ctx.fill();
+  // The stand's paper shadow, south-east at the room's offset.
+  ctx.fillStyle = 'rgba(30,19,10,0.20)';
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 8, y + h + 6, w / 2, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(30,19,10,0.26)';
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 5, y + h + 3, w / 2, 8, 0, 0, Math.PI * 2); ctx.fill();
   // Tiered seating: three shade steps so the rows read as rows.
   ctx.fillStyle = '#7e2a30';
   ctx.fillRect(x, y, w, h);

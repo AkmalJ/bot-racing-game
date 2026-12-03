@@ -1,58 +1,98 @@
-// sea.js — the water around Magma Isle: a deep teal gradient, darker at
-// the bottom of the frame, with a warm dusk bloom where the lava side
-// of the island faces the evening. Drawn in screen space before the
-// camera transform, so it always fills the scene window edge to edge.
-// Over the gradient lies a PAINTED pass (look/paint.js): the water is
-// a field of slow masses — darker and lighter bodies of water gathered
-// by one noise field — combed by current streaks and finished with a
-// fine speckle, so no square of it is ever one flat hex.
+// sea.js — the water around Magma Isle, as the collage's bottom
+// layer: the scene sits on a KRAFT DESK (warm brown board, dense
+// fibre, a few darker scuffs), and the sea is one big sheet of blue
+// construction paper laid on it — torn edges all round, its shadow
+// on the desk, darker torn wave-strips glued across it, and white
+// gel-pen squiggles for the sparkle a hand adds last. Drawn in
+// screen space before the camera transform, so the stage framing is
+// the same in every shot: wide or zoomed, you are looking at a
+// paper world pinned to a board.
 
-import { paintField, streaks } from './paint.js';
+import { mulberry32 } from './rng.js';
+import { fibre, tornPoints, tracePts, fillSheet, gelSquiggle } from './paper.js';
+
+const SEA_PAPER = '#2c6e8f';
+const SEA_DEEP = '#25607f';
+const SEA_LIT = '#3a7fa6';
+const KRAFT = '#a1763f';
+
+/** The sea sheet's outline: the scene rect, inset a hand's width,
+ *  sampled along its perimeter so the torn edge can wobble. */
+function sheetPoints(rect) {
+  const pts = [];
+  const inset = 11;
+  const step = 64;
+  for (let x = rect.x + inset; x < rect.x + rect.w - inset; x += step) pts.push([x, rect.y + inset]);
+  pts.push([rect.x + rect.w - inset, rect.y + inset]);
+  for (let y = rect.y + inset; y < rect.y + rect.h - inset; y += step) pts.push([rect.x + rect.w - inset, y]);
+  pts.push([rect.x + rect.w - inset, rect.y + rect.h - inset]);
+  for (let x = rect.x + rect.w - inset; x > rect.x + inset; x -= step) pts.push([x, rect.y + rect.h - inset]);
+  pts.push([rect.x + inset, rect.y + rect.h - inset]);
+  for (let y = rect.y + rect.h - inset; y > rect.y + inset; y -= step) pts.push([rect.x + inset, y]);
+  return tornPoints(pts, 3.2, 1201, true);
+}
+
+/** Torn wave strips: short wavy ribbons of a second blue, glued
+ *  across the sheet in broken runs with gaps between them — the
+ *  collage's way of drawing currents. Full-width unbroken bands
+ *  would read as ruled lines, so no strip spans the whole sea. */
+function waveStrip(ctx, rect, seed, yFrac, tone, alpha) {
+  const rnd = mulberry32(seed);
+  const runs = 3;
+  for (let run = 0; run < runs; run += 1) {
+    const x0 = rect.x - 10 + (rect.w + 20) * ((run + rnd() * 0.14) / runs);
+    const x1 = rect.x - 10 + (rect.w + 20) * ((run + 0.55 + rnd() * 0.2) / runs);
+    const y = rect.y + rect.h * yFrac + (rnd() - 0.5) * 22;
+    const top = [];
+    const bot = [];
+    const steps = 5;
+    for (let i = 0; i <= steps; i += 1) {
+      const x = x0 + (x1 - x0) * (i / steps);
+      const wob = Math.sin(i * 1.7 + seed + run * 2.1) * 8 + (rnd() - 0.5) * 7;
+      top.push([x, y + wob]);
+      bot.push([x, y + wob + 13 + rnd() * 12]);
+    }
+    const pts = tornPoints([...top, ...bot.reverse()], 2.2, seed + run * 7 + 5, true);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    tracePts(ctx, pts);
+    ctx.fillStyle = tone;
+    ctx.fill();
+    ctx.restore();
+  }
+}
 
 export function drawSea(ctx, rect) {
-  const g = ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h);
-  g.addColorStop(0, '#1a4a58');
-  g.addColorStop(0.5, '#1e5c68');
-  g.addColorStop(1, '#122f38');
-  ctx.fillStyle = g;
+  // The desk: flat kraft board with dense fibre and scuff marks.
+  ctx.fillStyle = KRAFT;
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-  // Dusk bloom off the lava shore (right side of the island).
-  const glow = ctx.createRadialGradient(
-    rect.x + rect.w * 0.86, rect.y + rect.h * 0.62, 20,
-    rect.x + rect.w * 0.86, rect.y + rect.h * 0.62, rect.w * 0.42,
-  );
-  glow.addColorStop(0, 'rgba(255,140,40,0.16)');
-  glow.addColorStop(1, 'rgba(255,140,40,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-  // Deep water at the frame's corners: the sea darkens away from the
-  // island's lit shallows, so the eye stays on the land.
-  for (const [cx, cy] of [[rect.x, rect.y], [rect.x + rect.w, rect.y], [rect.x, rect.y + rect.h], [rect.x + rect.w, rect.y + rect.h]]) {
-    const deep = ctx.createRadialGradient(cx, cy, 10, cx, cy, rect.w * 0.52);
-    deep.addColorStop(0, 'rgba(5,17,23,0.26)');
-    deep.addColorStop(1, 'rgba(5,17,23,0)');
-    ctx.fillStyle = deep;
-    ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+  const scuff = mulberry32(1199);
+  ctx.fillStyle = 'rgba(70,45,20,0.10)';
+  for (let i = 0; i < 7; i += 1) {
+    ctx.beginPath();
+    ctx.ellipse(rect.x + scuff() * rect.w, rect.y + scuff() * rect.h, 30 + scuff() * 70, 14 + scuff() * 26, scuff() * 3, 0, Math.PI * 2);
+    ctx.fill();
   }
-  // The painted pass: water masses at two scales from one noise
-  // field (deep bodies, mid bodies, lit shallows), then the current
-  // combing them roughly shore-parallel, then fine speckle.
-  const region = { x: rect.x - 30, y: rect.y - 30, w: rect.w + 60, h: rect.h + 60 };
-  paintField(ctx, (c) => { c.beginPath(); c.rect(rect.x, rect.y, rect.w, rect.h); }, {
-    seed: 1201,
-    region,
-    tones: ['13,38,48', '18,58,70', '26,84,96', '38,104,112'],
-    scale: 0.0045,
-    large: { count: 90, rMin: 90, rMax: 210, alpha: 0.21 },
-    medium: { count: 130, rMin: 34, rMax: 84, alpha: 0.16 },
-    fine: { count: 500, rMin: 0.7, rMax: 1.7, alpha: 0.10, tones: ['150,205,205', '10,26,34', '120,180,185'] },
-  });
+  fibre(ctx, 1200, rect.x, rect.y, rect.w, rect.h, 700, 0.075);
+  // The sea sheet itself, torn edges out, shadow on the desk.
+  const sheet = sheetPoints(rect);
+  fillSheet(ctx, (c) => tracePts(c, sheet), SEA_PAPER, { dx: 6, dy: 7, shadowAlpha: 0.30, core: true, coreAlpha: 0.35 });
+  // Inside the sheet: fibre, then the glued wave strips, clipped
+  // to the sheet so no strip ever crosses the torn edge.
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(rect.x, rect.y, rect.w, rect.h);
+  tracePts(ctx, sheet);
   ctx.clip();
-  streaks(ctx, 1202, region, 110, ['140,200,200', '16,44,56'], {
-    lenMin: 14, lenMax: 42, width: 1.5, angle: 0.12, angleVar: 0.3, alpha: 0.10,
-  });
+  fibre(ctx, 1203, rect.x, rect.y, rect.w, rect.h, 520, 0.05);
+  waveStrip(ctx, rect, 1211, 0.16, SEA_DEEP, 0.55);
+  waveStrip(ctx, rect, 1212, 0.38, SEA_LIT, 0.35);
+  waveStrip(ctx, rect, 1213, 0.55, SEA_DEEP, 0.5);
+  waveStrip(ctx, rect, 1214, 0.74, SEA_DEEP, 0.55);
+  waveStrip(ctx, rect, 1215, 0.88, SEA_LIT, 0.3);
+  // Gel-pen sparkle: sparse white squiggles, the hand's last pass.
+  const sp = mulberry32(1216);
+  for (let i = 0; i < 30; i += 1) {
+    gelSquiggle(ctx, rect.x + 20 + sp() * (rect.w - 40), rect.y + 16 + sp() * (rect.h - 32),
+      9 + sp() * 13, (sp() - 0.5) * 0.5, 1300 + i, 0.5, 1.5);
+  }
   ctx.restore();
 }

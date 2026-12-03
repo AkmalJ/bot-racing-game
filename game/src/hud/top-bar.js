@@ -13,6 +13,7 @@ import { gripLabel } from '../physics/ash-grip.js';
 import { lavaLabel, lavaLevelForLap } from '../sim/lava-rise.js';
 import { text } from '../look/panel.js';
 import { CREAM, INK, INK_SOFT, RED, FONT_UI } from '../look/palette.js';
+import { fibre } from '../look/paper.js';
 
 function divider(ctx, x) {
   ctx.fillStyle = 'rgba(35,32,43,0.25)';
@@ -22,8 +23,16 @@ function divider(ctx, x) {
 export function drawBarShell(ctx) {
   ctx.fillStyle = CREAM;
   ctx.fillRect(0, 0, 1280, 64);
+  // The bar is a long strip of the same cream stock as the cards:
+  // fibre through it, and the strip's own shadow falling a few px
+  // onto the scene below its ink edge.
+  fibre(ctx, 515, 0, 0, 1280, 64, 210, 0.05);
   ctx.fillStyle = INK;
   ctx.fillRect(0, 62, 1280, 3);
+  ctx.fillStyle = 'rgba(30,19,10,0.20)';
+  ctx.fillRect(0, 65, 1280, 4);
+  ctx.fillStyle = 'rgba(30,19,10,0.09)';
+  ctx.fillRect(0, 69, 1280, 5);
 }
 
 export function drawTopBar(ctx, race) {

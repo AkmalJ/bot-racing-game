@@ -6,7 +6,7 @@
 import { mainPath, pointAt, CORNERS, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 import { strokePath } from './panel.js';
 import { mulberry32 } from './rng.js';
-import { softBlob } from './paint.js';
+import { blobPath } from './paint.js';
 
 function loopPoints(lateral, steps = 110) {
   const pts = [];
@@ -39,10 +39,17 @@ function strokePts(ctx, pts, width, color) {
 }
 
 export function drawAsphalt(ctx) {
-  // Shoulder, then two tarmac tones so the road has a lit centre.
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 14, '#37323d');
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2, '#403c46');
-  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 - 12, '#4b4653');
+  // The road is one big ribbon of warm grey paper: its sheet shadow
+  // swept underneath first, then the shoulder sheet, then the
+  // running sheet, then a slightly paler centre sheet — layered
+  // stock, each step a real edge in the collage.
+  ctx.save();
+  ctx.translate(5, 6);
+  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 16, 'rgba(30,19,10,0.28)');
+  ctx.restore();
+  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 + 14, '#4a4442');
+  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2, '#5b5552');
+  strokePath(ctx, mainPath, TRACK_HALF_WIDTH * 2 - 12, '#655e59');
   // Grain: a short dark tick every few samples, alternating sides.
   ctx.strokeStyle = 'rgba(22,20,26,0.20)';
   ctx.lineWidth = 2;
@@ -79,11 +86,14 @@ export function drawAsphalt(ctx) {
     ctx.fillRect(px, -TRACK_HALF_WIDTH + 5, 2.4, TRACK_HALF_WIDTH * 2 - 10);
     ctx.restore();
   }
-  // Tyre marks at the apexes: two dark arcs per corner, inside the bend.
+  // Tyre marks at the apexes: charcoal pencil scribbles — each arc
+  // drawn twice, a hair apart, so the line has a hand's wobble in it
+  // instead of a plotter's smoothness.
   for (const c of CORNERS) {
     if (c.frac === 0) continue;
     for (const lat of [-16, 14]) {
-      strokePts(ctx, arcPoints(c.frac - 0.022, c.frac + 0.02, lat), 11, 'rgba(16,14,19,0.20)');
+      strokePts(ctx, arcPoints(c.frac - 0.022, c.frac + 0.02, lat - 1.6), 6, 'rgba(18,15,13,0.20)');
+      strokePts(ctx, arcPoints(c.frac - 0.022, c.frac + 0.02, lat + 1.8), 6, 'rgba(18,15,13,0.16)');
     }
   }
   // The Serpent earns heavier rubber than anywhere else on the lap:
@@ -92,10 +102,11 @@ export function drawAsphalt(ctx) {
   const SERPENT = [0.483, 0.532, 0.575, 0.626, 0.676];
   for (const f of SERPENT) {
     for (const lat of [-17, 13]) {
-      strokePts(ctx, arcPoints(f - 0.03, f + 0.026, lat), 13, 'rgba(13,11,16,0.30)');
+      strokePts(ctx, arcPoints(f - 0.03, f + 0.026, lat - 2), 7, 'rgba(15,12,11,0.30)');
+      strokePts(ctx, arcPoints(f - 0.03, f + 0.026, lat + 2.2), 7, 'rgba(15,12,11,0.24)');
     }
     for (const lat of [-25, 21]) {
-      strokePts(ctx, arcPoints(f - 0.026, f + 0.02, lat), 8, 'rgba(13,11,16,0.15)');
+      strokePts(ctx, arcPoints(f - 0.026, f + 0.02, lat), 8, 'rgba(15,12,11,0.15)');
     }
   }
   // Rubber marbles: the little balls of torn tyre that collect just
@@ -152,8 +163,10 @@ export function drawAsphalt(ctx) {
     const f = 0.03 + og() * 0.94;
     const p = pointAt(mainPath, f * mainPath.length);
     const lat = (og() - 0.5) * 22;
-    softBlob(ctx, p.x + -p.dy * lat, p.y + p.dx * lat, 24 + og() * 16, '14,12,16',
-      0.10 + og() * 0.07, 6100 + i, 0.42, Math.atan2(p.dy, p.dx));
+    // Oil stains as dark paper scraps, not soft digital blooms.
+    blobPath(ctx, p.x + -p.dy * lat, p.y + p.dx * lat, 24 + og() * 16, 6100 + i, 0.34, 0.42, Math.atan2(p.dy, p.dx));
+    ctx.fillStyle = `rgba(16,13,12,${0.10 + og() * 0.07})`;
+    ctx.fill();
   }
   // Edge lines and the dashed centre line.
   for (const lat of [-(TRACK_HALF_WIDTH - 4), TRACK_HALF_WIDTH - 4]) {

@@ -42,9 +42,17 @@ export function drawEmbers(ctx, t) {
     const f = (t * p.speed + p.ph) % 1;
     const x = p.ax + p.drift * f + Math.sin(t * 1.3 + p.ph * 3) * 3;
     const y = p.ay - p.rise * f;
-    const a = 0.75 * (1 - f) * (0.55 + 0.45 * Math.sin(t * 6 + p.ph * 5));
+    const a = 0.8 * (1 - f) * (0.55 + 0.45 * Math.sin(t * 6 + p.ph * 5));
     if (a <= 0.02) continue;
-    ctx.fillStyle = `rgba(255,${150 + Math.round(70 * (1 - f))},40,${a})`;
-    ctx.beginPath(); ctx.arc(x, y, p.size * (1 - f * 0.5), 0, Math.PI * 2); ctx.fill();
+    // A tiny diamond of orange paper, tumbling as it lifts.
+    const s = p.size * (1 - f * 0.4);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(p.ph + f * 4);
+    ctx.fillStyle = `rgba(245,${130 + Math.round(80 * (1 - f))},30,${a})`;
+    ctx.beginPath();
+    ctx.moveTo(0, -s); ctx.lineTo(s * 0.7, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.7, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 }

@@ -19,7 +19,9 @@ function crack(ctx, x, y, ang, len, seed) {
     cy += Math.sin(a) * step;
     pts.push([cx, cy]);
   }
-  for (const [w, col] of [[3.0, 'rgba(255,110,20,0.20)'], [1.2, 'rgba(255,185,85,0.75)']]) {
+  // In paper the crack is a slit with a strip of orange stock laid
+  // in it: a wider deep-orange cut under a thin amber one, no glow.
+  for (const [w, col] of [[3.0, 'rgba(200,70,14,0.55)'], [1.3, 'rgba(255,165,60,0.9)']]) {
     ctx.strokeStyle = col;
     ctx.lineWidth = w;
     ctx.lineCap = 'round';
@@ -38,9 +40,8 @@ function crack(ctx, x, y, ang, len, seed) {
 }
 
 export function drawEmberCracks(ctx, t) {
-  const flicker = 0.85 + 0.15 * Math.sin(t * 2.6);
   ctx.save();
-  ctx.globalAlpha = flicker;
+  ctx.globalAlpha = 0.95;
   crack(ctx, 686, 294, 0.5, 36, 221);
   crack(ctx, 780, 328, 0.95, 44, 222);
   crack(ctx, 868, 380, 0.7, 40, 223);

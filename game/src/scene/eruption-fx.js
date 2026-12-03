@@ -1,12 +1,15 @@
-// eruption-fx.js — what the eruption looks like: telegraph shadow
-// circles that swell on the tarmac in the second before a rock lands,
-// the rocks themselves streaking in, the dark boulders they leave
-// behind, an ash burst over sector 2 while the fall lasts, and the
-// rumble vignette at the scene's edges. All state comes from
-// sim/eruption.js; this module only reads it and draws.
+// eruption-fx.js — what the eruption looks like in paper: the
+// telegraphs are PENCIL RINGS — a hand circling the impact spot
+// twice in red pencil as the rock's paper shadow swells inside
+// them; the rocks are grey paper chunks that streak in and stay
+// where they land; the ash burst is a fall of tiny grey paper
+// flecks over sector 2; and the rumble vignette warms the scene's
+// edges. All state comes from sim/eruption.js; this module only
+// reads it and draws.
 
 import { TELEGRAPH_SECONDS, eruptionLive } from '../sim/eruption.js';
 import { mulberry32 } from '../look/rng.js';
+import { pencilEllipse, paperChunk } from '../look/paper.js';
 
 /** Seconds until a rock lands, on the eruption's own clock. */
 function timeToLand(eruption, rock) {
@@ -19,17 +22,12 @@ function timeToLand(eruption, rock) {
 function drawTelegraph(ctx, rock, ttl) {
   const k = Math.max(0, Math.min(1, 1 - ttl / 1.2));
   const r = 9 + 13 * k;
-  ctx.fillStyle = `rgba(20,10,8,${0.18 + 0.25 * k})`;
-  ctx.beginPath(); ctx.ellipse(rock.x, rock.y, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = `rgba(214,69,65,${0.35 + 0.55 * k})`;
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(rock.x, rock.y, r, r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
-  // The outer warning ring: readable at screenshot distance.
-  ctx.strokeStyle = `rgba(214,69,65,${0.22 + 0.3 * k})`;
-  ctx.lineWidth = 1.6;
-  ctx.setLineDash([6, 5]);
-  ctx.beginPath(); ctx.ellipse(rock.x, rock.y, r * 1.55, r * 0.96, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([]);
+  // The falling rock's paper shadow, swelling inside the rings.
+  ctx.fillStyle = `rgba(30,19,10,${0.16 + 0.22 * k})`;
+  ctx.beginPath(); ctx.ellipse(rock.x + 3, rock.y + 4, r, r * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+  // The pencil rings: inner solid-ish, outer wider and broken.
+  pencilEllipse(ctx, rock.x, rock.y, r, r * 0.62, `rgba(196,44,38,${0.45 + 0.5 * k})`, Math.round(rock.x * 3 + rock.y), 2);
+  pencilEllipse(ctx, rock.x, rock.y, r * 1.55, r * 0.96, `rgba(196,44,38,${0.25 + 0.3 * k})`, Math.round(rock.x + rock.y * 5), 1.5);
 }
 
 function drawFallingRock(ctx, rock, ttl) {
@@ -40,30 +38,22 @@ function drawFallingRock(ctx, rock, ttl) {
   ctx.strokeStyle = 'rgba(60,40,30,0.35)';
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(x + 14, y - 20); ctx.lineTo(x, y); ctx.stroke();
-  ctx.fillStyle = '#2c2019';
-  ctx.beginPath();
-  ctx.moveTo(x - 8, y + 3); ctx.lineTo(x - 2, y - 7); ctx.lineTo(x + 7, y - 5);
-  ctx.lineTo(x + 9, y + 4); ctx.lineTo(x + 1, y + 7); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,140,40,0.85)';
+  paperChunk(ctx, x, y, 8, Math.round(rock.x * 7 + rock.y), '#57504e', { verts: 6, squash: 0.85 });
+  ctx.fillStyle = '#ff8c1a';
   ctx.beginPath(); ctx.arc(x + 2, y - 2, 1.8, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawLandedRock(ctx, rock) {
-  ctx.fillStyle = 'rgba(15,10,8,0.35)';
-  ctx.beginPath(); ctx.ellipse(rock.x + 3, rock.y + 4, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#33241a';
-  ctx.beginPath();
-  ctx.moveTo(rock.x - 11, rock.y + 5); ctx.lineTo(rock.x - 6, rock.y - 8);
-  ctx.lineTo(rock.x + 3, rock.y - 11); ctx.lineTo(rock.x + 11, rock.y - 2);
-  ctx.lineTo(rock.x + 8, rock.y + 6); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,140,40,0.5)';
+  paperChunk(ctx, rock.x, rock.y, 11, Math.round(rock.x * 11 + rock.y * 3), '#4f443c', { verts: 7, squash: 0.8 });
+  // The crack where it split on landing: a bright paper sliver.
+  ctx.strokeStyle = 'rgba(255,140,40,0.6)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(rock.x - 6, rock.y - 8); ctx.lineTo(rock.x + 1, rock.y - 1); ctx.lineTo(rock.x + 8, rock.y + 6);
+  ctx.moveTo(rock.x - 6, rock.y - 6); ctx.lineTo(rock.x + 1, rock.y); ctx.lineTo(rock.x + 7, rock.y + 5);
   ctx.stroke();
 }
 
-/** The ash burst: a local fall of grey motes over the eruption sector. */
+/** The ash burst: a local fall of grey paper flecks over the sector. */
 function drawAshBurst(ctx, eruption, t) {
   if (!eruption.burst) {
     const rnd = mulberry32(97);
@@ -72,11 +62,15 @@ function drawAshBurst(ctx, eruption, t) {
       r: 1 + rnd() * 2.4, fall: 26 + rnd() * 22, ph: rnd() * Math.PI * 2,
     }));
   }
-  ctx.fillStyle = 'rgba(232,228,220,0.7)';
   for (const p of eruption.burst) {
     const y = 90 + ((p.y - 90 + t * p.fall) % 540);
     const x = p.x + Math.sin(t * 0.8 + p.ph) * 7;
-    ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(p.ph + t * 0.7);
+    ctx.fillStyle = 'rgba(226,222,214,0.75)';
+    ctx.fillRect(-p.r, -p.r * 0.55, p.r * 2, p.r * 1.1);
+    ctx.restore();
   }
 }
 

@@ -35,8 +35,8 @@ export function drawPitBuildings(ctx, withText) {
       ctx.beginPath(); ctx.arc(cx, y + 17, 2.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillRect(cx - 2.6, y + 19, 5.2, 7);
     }
-    // A warm work-light glow spilling from the front.
-    ctx.fillStyle = 'rgba(255,190,90,0.13)';
+    // The lit interior: a pale paper window where the crew works.
+    ctx.fillStyle = 'rgba(255,214,130,0.35)';
     ctx.fillRect(x + 5, y + 10, 40, 16);
     // Roof with a thin lit edge.
     ctx.fillStyle = ROOFS[i];

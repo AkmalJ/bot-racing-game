@@ -9,8 +9,8 @@
 
 import { VOLCANO } from '../track/circuit-shape.js';
 import { mulberry32 } from '../look/rng.js';
-import { softPatch } from '../look/grain.js';
-import { blobPath, shade, makeNoise } from '../look/paint.js';
+import { blobPath } from '../look/paint.js';
+import { fibre } from '../look/paper.js';
 
 /** Smoothed per-angle radius noise for one band: 36 values around the
  *  circle, each the average of its neighbours, so edges wobble like a
@@ -88,88 +88,56 @@ export function coneFootprintPath(ctx, f, seed, amp) {
 // bunch where the slope steepens and spread where it eases), each a
 // touch lighter and warmer than the last.
 const BANDS = [
-  { f: 1.0, fill: '#4a3320', seed: 4101 },
-  { f: 0.905, fill: '#553b24', seed: 4102 },
-  { f: 0.775, fill: '#63452a', seed: 4103 },
-  { f: 0.685, fill: '#715231', seed: 4104 },
-  { f: 0.545, fill: '#84643c', seed: 4105 },
-  { f: 0.45, fill: '#957448', seed: 4106 },
-  { f: 0.365, fill: '#a37c4f', seed: 4107 },
+  { f: 1.0, fill: '#6e4526', seed: 4101 },
+  { f: 0.905, fill: '#7c4f2a', seed: 4102 },
+  { f: 0.775, fill: '#8a5a30', seed: 4103 },
+  { f: 0.685, fill: '#995f33', seed: 4104 },
+  { f: 0.545, fill: '#a86a38', seed: 4105 },
+  { f: 0.45, fill: '#b77540', seed: 4106 },
+  { f: 0.365, fill: '#c4824a', seed: 4107 },
 ];
 
 export function drawTerrainBands(ctx) {
   BANDS.forEach((band, bi) => {
+    // — The PAPER pass: each band is one torn ring of coloured stock
+    // stacked on the ring below. Its shadow falls down-right onto
+    // the lower ring BEFORE it is laid (outer rings are already on
+    // the table), then the ring itself, its fibre, and the pale
+    // core line along its torn lower edge. In this grammar the
+    // layered cone is not a disc problem — it is the whole point.
+    ctx.save();
+    ctx.translate(4, 5);
+    terrainPath(ctx, band.f, band.seed);
+    ctx.fillStyle = 'rgba(30,19,10,0.28)';
+    ctx.fill();
+    ctx.restore();
     terrainPath(ctx, band.f, band.seed);
     ctx.fillStyle = band.fill;
     ctx.fill();
-    // — The PAINTED pass for this band (look/paint.js): a flat ring
-    // of one hex becomes a slope of many small brush facets — irregular
-    // rock-tone polygons whose lightness follows the west sun and a
-    // shared noise field — finished with scree speckle along the
-    // contour. Clipped to the band, so facets never spill downhill.
     const innerF = bi + 1 < BANDS.length ? BANDS[bi + 1].f : 0.30;
     const { x, y, r } = VOLCANO;
     const cx = x - (1 - band.f) * 9;
     const cy = y - (1 - band.f) * 6;
-    const field = makeNoise(4200 + bi);
     const frnd = mulberry32(4300 + bi * 7);
     ctx.save();
     terrainPath(ctx, band.f, band.seed);
     ctx.clip();
-    for (let i = 0; i < 46; i += 1) {
-      const a = frnd() * Math.PI * 2;
-      const fr = innerF + (band.f - innerF) * (0.10 + frnd() * 0.80);
-      const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
-      const px = cx + Math.cos(a) * rr;
-      const py = cy + Math.sin(a) * rr * 0.94;
-      const west = Math.max(0, -Math.cos(a));
-      const nv = field.fbm(px * 0.02, py * 0.02);
-      const f = 0.70 + nv * 0.58 + west * 0.16 + (frnd() - 0.5) * 0.10;
-      blobPath(ctx, px, py, 8 + frnd() * 15, 4400 + bi * 100 + i, 0.42, 0.62, a + 1.2);
-      ctx.fillStyle = frnd() > 0.86 ? 'rgba(111,97,86,0.6)' : shade(band.fill, f);
-      ctx.globalAlpha = 0.78;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-    // Brush strokes combed along the contour: short curved dabs
-    // following the slope's grain, dark in the hollows, pale on the
-    // shoulders — the visible hand of the painter over the facets.
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 42; i += 1) {
-      const a = frnd() * Math.PI * 2;
-      const fr = innerF + (band.f - innerF) * (0.08 + frnd() * 0.84);
-      const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
-      const px = cx + Math.cos(a) * rr;
-      const py = cy + Math.sin(a) * rr * 0.94;
-      const ta = a + Math.PI / 2;
-      const len = 7 + frnd() * 11;
-      ctx.strokeStyle = frnd() > 0.48 ? 'rgba(26,16,8,0.20)' : 'rgba(240,214,165,0.16)';
-      ctx.lineWidth = 1.8 + frnd() * 1.6;
-      ctx.beginPath();
-      ctx.moveTo(px - Math.cos(ta) * len * 0.5, py - Math.sin(ta) * len * 0.5 * 0.94);
-      ctx.quadraticCurveTo(px, py, px + Math.cos(ta) * len * 0.5, py + Math.sin(ta) * len * 0.5 * 0.94);
-      ctx.stroke();
-    }
-    // Scree: loose grit stippled along the whole band.
-    for (let i = 0; i < 110; i += 1) {
+    fibre(ctx, 4600 + bi, cx - r * band.f, cy - r * band.f, r * band.f * 2, r * band.f * 2, 150, 0.05);
+    // Scree: loose paper grit stippled along the band.
+    for (let i = 0; i < 90; i += 1) {
       const a = frnd() * Math.PI * 2;
       const fr = innerF + (band.f - innerF) * frnd();
       const rr = r * fr * (1 + LOBE(a) * 0.19 * (1.25 - fr * 0.55));
-      ctx.fillStyle = frnd() > 0.5 ? 'rgba(30,19,10,0.4)' : 'rgba(238,214,170,0.32)';
+      ctx.fillStyle = frnd() > 0.5 ? 'rgba(30,19,10,0.35)' : 'rgba(240,220,175,0.3)';
       ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.94, 0.7 + frnd() * 1.3, 0, Math.PI * 2);
+      ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.94, 0.7 + frnd() * 1.2, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+    // The torn core along the ring's edge.
     terrainPath(ctx, band.f, band.seed);
-    ctx.strokeStyle = 'rgba(28,17,9,0.15)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    // A catch of low sun on each contour's west shoulder.
-    ctx.beginPath();
-    ctx.ellipse(x - (1 - band.f) * 9, y - (1 - band.f) * 6, r * band.f * 0.99, r * band.f * 0.93, 0, 2.35, 4.35);
-    ctx.strokeStyle = 'rgba(255,210,150,0.08)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(253,247,231,0.30)';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
   });
   drawGullies(ctx);
@@ -243,11 +211,15 @@ export function drawScorch(ctx) {
     if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
   ctx.closePath();
-  ctx.fillStyle = 'rgba(24,13,7,0.26)';
+  ctx.fillStyle = 'rgba(30,17,8,0.30)';
   ctx.fill();
-  // Two fainter streaks carried further downwind.
-  softPatch(ctx, x + r * 1.3, y + r * 0.78, r * 0.42, r * 0.17, 0.5, 'rgba(24,13,7,0.16)');
-  softPatch(ctx, x + r * 1.05, y + r * 1.05, r * 0.3, r * 0.13, 0.9, 'rgba(24,13,7,0.13)');
+  // Two fainter streaks carried further downwind: flat dark scraps.
+  blobPath(ctx, x + r * 1.3, y + r * 0.78, r * 0.42, 5151, 0.34, 0.4, 0.5);
+  ctx.fillStyle = 'rgba(30,17,8,0.18)';
+  ctx.fill();
+  blobPath(ctx, x + r * 1.05, y + r * 1.05, r * 0.3, 5152, 0.34, 0.42, 0.9);
+  ctx.fillStyle = 'rgba(30,17,8,0.15)';
+  ctx.fill();
 }
 
 /** Foothills: soft dark rubble patches ringing the base at uneven
@@ -260,7 +232,9 @@ export function drawFoothills(ctx) {
     const d = r * (1.04 + rnd() * 0.18);
     const px = x + Math.cos(a) * d;
     const py = y + Math.sin(a) * d * 0.94;
-    const tone = i % 2 === 0 ? 'rgba(56,38,22,0.38)' : 'rgba(76,54,31,0.33)';
-    softPatch(ctx, px, py, 36 + rnd() * 30, 20 + rnd() * 15, a, tone);
+    const tone = i % 2 === 0 ? 'rgba(70,48,26,0.4)' : 'rgba(94,66,36,0.35)';
+    blobPath(ctx, px, py, 36 + rnd() * 30, 3142 + i, 0.36, 0.55, a);
+    ctx.fillStyle = tone;
+    ctx.fill();
   }
 }

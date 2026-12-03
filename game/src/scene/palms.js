@@ -1,11 +1,14 @@
-// palms.js — the island's palms: a curved trunk, seven fronds with a
-// droop, a coconut pair, and a long dusk shadow stretching east from
-// the base. Each palm gets its own scale and lean from a seeded source,
-// so the grove reads grown, not stamped. They stand on the infield and
-// the shore aprons, never on the road.
+// palms.js — the island's palms, cut from paper: a brown trunk
+// strip leaning with the palm's own lean, and seven fronds that are
+// flat tapered LEAF CUT-OUTS (two greens, alternating) fanned around
+// the crown, each turned a few degrees off its neighbour the way
+// scissor-cut pieces land. A coconut pair sits under the crown.
+// Each palm gets its own scale and lean from a seeded source, so
+// the grove reads grown, not stamped. They stand on the infield and
+// the shore aprons, never on the road. (Their shadows are drawn by
+// the paper shadow pass in look/long-shadows.js.)
 
 import { mulberry32 } from '../look/rng.js';
-import { clusterSpeckle } from '../look/paint.js';
 
 const PALMS = [
   [350, 430], [445, 478], [640, 455], [760, 470], [150, 350], [300, 95],
@@ -20,53 +23,64 @@ export const TREES = PALMS.map(([x, y]) => ({
   phase: RND() * Math.PI * 2,
 }));
 
+/** One cut frond: a tapered leaf shape from the crown, arcing out
+ *  and drooping at the tip — two quadratic edges meeting at a point. */
+function frond(ctx, x, y, ang, len, wid, tone) {
+  const dx = Math.cos(ang);
+  const dy = Math.sin(ang);
+  const px = -dy;
+  const py = dx;
+  const tipX = x + dx * len;
+  const tipY = y + dy * len + len * 0.22; // the droop
+  const midX = x + dx * len * 0.5;
+  const midY = y + dy * len * 0.5 - len * 0.1;
+  ctx.fillStyle = tone;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(midX + px * wid, midY + py * wid, tipX, tipY);
+  ctx.quadraticCurveTo(midX - px * wid * 0.6, midY - py * wid * 0.6 + len * 0.12, x, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
 export function drawPalms(ctx) {
-  TREES.forEach((t, i) => {
+  TREES.forEach((t, ti) => {
     const { x, y, s } = t;
-    // (The palm's long dusk shadow is drawn by the shadow pass in
-    // look/long-shadows.js, before the grove itself.)
-    // Ground litter at the base: a stippled ring of multi-green
-    // scrub and fallen-frond flecks, so the palm grows out of
-    // painted ground instead of sitting on a flat fill.
-    clusterSpeckle(ctx, 2100 + i * 17, { x: x - 15 * s, y: y - 4 * s, w: 30 * s, h: 14 * s }, 3, 7,
-      ['74,96,40', '96,116,52', '52,74,32', '140,124,70'], 0.7, 1.7, 9 * s, 0.5);
-    // Trunk, leaning with the palm's own lean.
-    ctx.strokeStyle = '#6e4a33';
-    ctx.lineWidth = 4.4 * s;
-    ctx.beginPath();
-    ctx.moveTo(x, y + 8 * s);
-    ctx.quadraticCurveTo(x + 3 * s, y, x + (6 + t.lean * 8) * s, y - 9 * s);
-    ctx.stroke();
+    // Ground litter at the base: a stippled ring of green paper
+    // flecks, so the palm grows out of the collage's ground.
+    const lit = mulberry32(2100 + ti * 17);
+    for (let i = 0; i < 16; i += 1) {
+      const a = lit() * Math.PI * 2;
+      const d = lit() * 13 * s;
+      ctx.fillStyle = ['rgba(96,110,46,0.55)', 'rgba(116,130,58,0.5)', 'rgba(74,92,36,0.55)'][Math.floor(lit() * 3)];
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * d, y + 4 * s + Math.sin(a) * d * 0.45, 0.8 + lit() * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Trunk: a tapered brown paper strip, leaning.
     const topX = x + (6 + t.lean * 8) * s;
     const topY = y - 9 * s;
-    // Fronds.
-    ctx.strokeStyle = '#2e7d4f';
-    ctx.lineWidth = 3.4 * s;
+    ctx.strokeStyle = '#7a5636';
+    ctx.lineWidth = 4.4 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y + 8 * s);
+    ctx.quadraticCurveTo(x + 3 * s, y, topX, topY);
+    ctx.stroke();
+    // Fronds: seven cut leaves, two greens alternating, each with
+    // the palm's phase and a per-frond scissor wobble.
+    const fr = mulberry32(2200 + ti * 23);
     for (let i = 0; i < 7; i += 1) {
-      const a = (i / 7) * Math.PI * 2 + 0.4 + t.phase;
-      ctx.beginPath();
-      ctx.moveTo(topX, topY);
-      ctx.quadraticCurveTo(
-        topX + Math.cos(a) * 12 * s, topY + Math.sin(a) * 11 * s - 5 * s,
-        topX + Math.cos(a) * 19 * s, topY + Math.sin(a) * 16 * s + 4 * s,
-      );
-      ctx.stroke();
+      const a = (i / 7) * Math.PI * 2 + 0.4 + t.phase + (fr() - 0.5) * 0.16;
+      frond(ctx, topX, topY, a, (17 + fr() * 4) * s, 3.9 * s, i % 2 === 0 ? '#3d8b57' : '#2f7a49');
     }
-    // A second, darker frond pass for depth.
-    ctx.strokeStyle = 'rgba(24,84,46,0.65)';
-    ctx.lineWidth = 2.2 * s;
-    for (let i = 0; i < 4; i += 1) {
-      const a = (i / 4) * Math.PI * 2 + 1.1 + t.phase;
-      ctx.beginPath();
-      ctx.moveTo(topX, topY);
-      ctx.quadraticCurveTo(
-        topX + Math.cos(a) * 10 * s, topY + Math.sin(a) * 9 * s - 3 * s,
-        topX + Math.cos(a) * 15 * s, topY + Math.sin(a) * 13 * s + 5 * s,
-      );
-      ctx.stroke();
+    // A darker under-frond or two for depth.
+    for (let i = 0; i < 3; i += 1) {
+      const a = (i / 3) * Math.PI * 2 + 1.1 + t.phase + (fr() - 0.5) * 0.2;
+      frond(ctx, topX, topY, a, 14 * s, 2.6 * s, '#256b3e');
     }
-    // Coconuts.
-    ctx.fillStyle = '#543822';
+    // Coconuts: two brown paper dots under the crown.
+    ctx.fillStyle = '#5f452a';
     ctx.beginPath(); ctx.arc(topX - 3 * s, topY + 3 * s, 3 * s, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(topX + 3 * s, topY + 4 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
   });

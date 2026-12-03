@@ -25,7 +25,7 @@ export function drawPitLane(ctx) {
   ctx.beginPath();
   band.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
   ctx.closePath();
-  ctx.fillStyle = '#454049';
+  ctx.fillStyle = '#615a55';
   ctx.fill();
   // The dashed boundary line between lane and racing surface.
   ctx.strokeStyle = 'rgba(247,234,210,0.85)';

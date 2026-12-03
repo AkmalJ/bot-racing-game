@@ -1,8 +1,10 @@
-// rocks.js — basalt boulders scattered over the infield and aprons:
-// dark angular polygons with one lit face, placed deterministically
-// clear of the road. Old lava, sitting where it cooled.
+// rocks.js — basalt boulders scattered over the infield and
+// aprons: grey paper chunks with one pale cut face, placed
+// deterministically clear of the road. Old lava, sitting where it
+// cooled. (Their shadows are drawn by look/long-shadows.js.)
 
 import { mulberry32 } from '../look/rng.js';
+import { fillSheet, tracePts } from '../look/paper.js';
 
 function buildRocks() {
   const rnd = mulberry32(1234);
@@ -27,13 +29,9 @@ export const ROCKS = buildRocks();
 
 export function drawRocks(ctx) {
   for (const rock of ROCKS) {
-    // (The boulder's long shadow is drawn by look/long-shadows.js.)
-    ctx.fillStyle = '#4a4038';
-    ctx.beginPath();
-    rock.verts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.closePath(); ctx.fill();
-    // Lit face toward the west light.
-    ctx.fillStyle = 'rgba(226,196,150,0.30)';
+    fillSheet(ctx, (c) => tracePts(c, rock.verts), '#57504e', { dx: 3, dy: 4, shadowAlpha: 0.22 });
+    // Pale cut face toward the light.
+    ctx.fillStyle = 'rgba(240,226,196,0.32)';
     ctx.beginPath();
     ctx.moveTo(rock.x, rock.y - rock.r * 0.6);
     ctx.lineTo(rock.x - rock.r * 0.55, rock.y + rock.r * 0.1);

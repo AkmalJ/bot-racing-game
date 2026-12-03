@@ -53,7 +53,7 @@ import { pointsLine } from './cup/points-table.js';
 export const SCREEN_TITLE = 'title';
 export const SCREEN_RACE = 'race';
 export const SCREEN_RESULTS = 'results';
-export const ENTRY_TITLE = 'EMBER GP: THE VOLCANO IS WAKING UP — every lap the lava rises (deck heat 5.2→13.6%/s, the Serpent floods, one eruption); pit for COOL tyres or hold your position · 8 drivers · 5 laps · 12 corners · 2 routes · pit stops · a 6-round cup';
+export const ENTRY_TITLE = 'EMBER GP — A GRAND PRIX CUT FROM PAPER: THE VOLCANO IS WAKING UP — every lap the lava rises (deck heat 5.2→13.6%/s, the Serpent floods, one eruption); pit for COOL tyres or hold your position · 8 drivers · 5 laps · 12 corners · 2 routes · pit stops · a 6-round cup';
 
 /** The island and everything on it, under one camera. */
 export function drawWorld(ctx, race, t, smoke, cam, withLabels) {

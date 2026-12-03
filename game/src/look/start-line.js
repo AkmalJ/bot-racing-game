@@ -7,6 +7,7 @@ import { mainPath, pointAt, VOLCANO, TRACK_HALF_WIDTH } from '../track/circuit-s
 import { gates } from '../track/checkpoint-gates.js';
 import { text, textOnWorld } from './panel.js';
 import { GOLD, CREAM, FONT_UI } from './palette.js';
+import { tape } from './paper.js';
 
 export function drawStartLine(ctx) {
   const start = pointAt(mainPath, 0);
@@ -14,6 +15,9 @@ export function drawStartLine(ctx) {
   ctx.translate(start.x, start.y);
   ctx.rotate(Math.atan2(start.dy, start.dx) + Math.PI / 2);
   const sq = TRACK_HALF_WIDTH / 4;
+  // The chequer strip is a glued paper band: shadow underneath.
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.fillRect(-TRACK_HALF_WIDTH + 3, -9 + 4, TRACK_HALF_WIDTH * 2, 18);
   for (let rI = 0; rI < 2; rI += 1) {
     for (let cI = -4; cI < 4; cI += 1) {
       ctx.fillStyle = (rI + cI) % 2 === 0 ? '#f5f2ea' : '#191722';
@@ -28,8 +32,13 @@ export function drawStartLine(ctx) {
   if ((start.x + ox - VOLCANO.x) * ox + (start.y + oy - VOLCANO.y) * oy < 0) { ox = -ox; oy = -oy; }
   const fx = start.x + ox * 82;
   const fy = start.y + oy * 82 + 10;
+  // A paper sign on the apron: dark card, taped corners.
+  ctx.fillStyle = 'rgba(30,19,10,0.28)';
+  ctx.fillRect(fx - 44 + 3, fy - 13 + 4, 88, 24);
   ctx.fillStyle = '#23202b';
   ctx.fillRect(fx - 44, fy - 13, 88, 24);
+  tape(ctx, fx - 30, fy - 13, 24, -0.05, 9);
+  tape(ctx, fx + 30, fy - 13, 24, 0.05, 9);
   text(ctx, 'FINISH', fx, fy + 5, `800 14px ${FONT_UI}`, CREAM, 'center');
 }
 

@@ -32,13 +32,14 @@ function strokePts(ctx, pts, width, color) {
 export function drawBridgeShadow(ctx) {
   const pts = deckPoints();
   if (pts.length < 2) return;
-  // The thrown shadow: the whole deck, offset down-light, soft and dark.
-  const shifted = pts.map((p) => ({ x: p.x + 11, y: p.y + 16 }));
-  strokePts(ctx, shifted, TRACK_HALF_WIDTH * 2 + 16, 'rgba(20,8,4,0.38)');
-  strokePts(ctx, shifted, TRACK_HALF_WIDTH * 2 - 6, 'rgba(20,8,4,0.26)');
-  // Support struts: two piers dropping from the deck to the banks,
-  // drawn as tapered legs at the third-points of the span.
-  ctx.strokeStyle = '#3d342a';
+  // The thrown shadow: the whole span as a paper shadow, offset
+  // down-right at the room's one offset, onto the lava below.
+  const shifted = pts.map((p) => ({ x: p.x + 8, y: p.y + 11 }));
+  strokePts(ctx, shifted, TRACK_HALF_WIDTH * 2 + 16, 'rgba(30,19,10,0.20)');
+  strokePts(ctx, shifted, TRACK_HALF_WIDTH * 2 - 6, 'rgba(30,19,10,0.24)');
+  // Support struts: two cardboard piers dropping from the deck to
+  // the banks, at the third-points of the span.
+  ctx.strokeStyle = '#7c5c33';
   ctx.lineCap = 'round';
   for (const f of [0.32, 0.68]) {
     const p = pts[Math.floor(f * (pts.length - 1))];
@@ -55,14 +56,26 @@ export function drawBridgeShadow(ctx) {
   }
 }
 
-/** The side face: a dark band along the deck's south-east edge, drawn
- *  after the running surface so the deck keeps its thickness. */
+/** The side face: the board's corrugated edge along its south-east
+ *  side — a darker tan band with the corrugation ticks drawn in,
+ *  so the span reads as thick board, not a printed strip. */
 export function drawBridgeFace(ctx) {
   const pts = deckPoints();
   if (pts.length < 2) return;
   // The deck runs NNE-SSW; its south-east edge faces (+nx, +ny) here.
   const face = pts.map((p) => ({ x: p.x + p.nx * (TRACK_HALF_WIDTH - 1) + 3.5, y: p.y + p.ny * (TRACK_HALF_WIDTH - 1) + 4.5 }));
-  strokePts(ctx, face, 7, '#4c4438');
+  strokePts(ctx, face, 7, '#8a683c');
+  // Corrugation ticks: short dark strokes across the face, spaced
+  // along the span — the fluting of the cardboard, drawn in pencil.
+  ctx.strokeStyle = 'rgba(70,45,16,0.65)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 1; i < face.length; i += 1) {
+    const p = face[i];
+    ctx.moveTo(p.x - p.nx * 3, p.y - p.ny * 3);
+    ctx.lineTo(p.x + p.nx * 3, p.y + p.ny * 3);
+  }
+  ctx.stroke();
   const lip = pts.map((p) => ({ x: p.x + p.nx * (TRACK_HALF_WIDTH - 4) + 2, y: p.y + p.ny * (TRACK_HALF_WIDTH - 4) + 2.6 }));
-  strokePts(ctx, lip, 2.2, 'rgba(240,220,180,0.5)');
+  strokePts(ctx, lip, 2.2, 'rgba(250,238,205,0.55)');
 }
