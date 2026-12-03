@@ -23,12 +23,11 @@ function buildRocks() {
   });
 }
 
-const ROCKS = buildRocks();
+export const ROCKS = buildRocks();
 
 export function drawRocks(ctx) {
   for (const rock of ROCKS) {
-    ctx.fillStyle = 'rgba(18,14,10,0.3)';
-    ctx.beginPath(); ctx.ellipse(rock.x + 3, rock.y + rock.r * 0.55, rock.r * 1.05, rock.r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+    // (The boulder's long shadow is drawn by look/long-shadows.js.)
     ctx.fillStyle = '#4a4038';
     ctx.beginPath();
     rock.verts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));

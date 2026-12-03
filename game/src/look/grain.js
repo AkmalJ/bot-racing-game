@@ -43,3 +43,23 @@ export function softPatch(ctx, x, y, rx, ry, rot, color) {
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
   ctx.fill();
 }
+
+let grainPattern = null;
+/** A tileable paper-grain pattern, generated once from a seeded
+ *  source so every frame (and every staged capture) gets the same
+ *  sheet of paper. The dusk pass lays it over the scene only. */
+export function paperGrain(ctx) {
+  if (grainPattern) return grainPattern;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const img = g.createImageData(256, 256);
+  const rnd = mulberry32(99);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 112 + Math.floor(rnd() * 72);
+    img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  grainPattern = ctx.createPattern(c, 'repeat');
+  return grainPattern;
+}

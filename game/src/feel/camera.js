@@ -27,7 +27,8 @@ export function makeCamera(rect, spec) {
     };
   }
   const s = spec.scale;
-  return { s, ox: rect.x + rect.w / 2 - spec.cx * s, oy: rect.y + rect.h / 2 - spec.cy * s, rect };
+  const q = spec.squash || 1;
+  return { s, q, ox: rect.x + rect.w / 2 - spec.cx * s, oy: rect.y + rect.h / 2 - spec.cy * s * q, rect };
 }
 
 /** Clip to the scene rect and map world coordinates into it. */
@@ -37,7 +38,7 @@ export function applyCamera(ctx, cam) {
   ctx.rect(cam.rect.x, cam.rect.y, cam.rect.w, cam.rect.h);
   ctx.clip();
   ctx.translate(cam.ox, cam.oy);
-  ctx.scale(cam.s, cam.s);
+  ctx.scale(cam.s, cam.s * (cam.q || 1));
 }
 
 export function endCamera(ctx) {
@@ -46,15 +47,16 @@ export function endCamera(ctx) {
 
 /** World → screen, for tags and light that are placed in screen space. */
 export function toScreen(cam, x, y) {
-  return { x: cam.ox + x * cam.s, y: cam.oy + y * cam.s };
+  return { x: cam.ox + x * cam.s, y: cam.oy + y * cam.s * (cam.q || 1) };
 }
 
 /** The world-space bounds currently visible, for weather and sea. */
 export function visibleWorld(cam) {
+  const q = cam.q || 1;
   return {
     x: (cam.rect.x - cam.ox) / cam.s,
-    y: (cam.rect.y - cam.oy) / cam.s,
+    y: (cam.rect.y - cam.oy) / (cam.s * q),
     w: cam.rect.w / cam.s,
-    h: cam.rect.h / cam.s,
+    h: cam.rect.h / (cam.s * q),
   };
 }

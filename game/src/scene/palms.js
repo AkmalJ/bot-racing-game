@@ -12,7 +12,7 @@ const PALMS = [
 ];
 
 const RND = mulberry32(77);
-const TREES = PALMS.map(([x, y]) => ({
+export const TREES = PALMS.map(([x, y]) => ({
   x, y,
   s: 0.8 + RND() * 0.55,
   lean: (RND() - 0.5) * 0.5,
@@ -22,9 +22,8 @@ const TREES = PALMS.map(([x, y]) => ({
 export function drawPalms(ctx) {
   for (const t of TREES) {
     const { x, y, s } = t;
-    // Long dusk shadow: an elongated pool stretching east of the base.
-    ctx.fillStyle = 'rgba(20,16,10,0.26)';
-    ctx.beginPath(); ctx.ellipse(x + 15 * s, y + 8 * s, 24 * s, 6.5 * s, 0.22, 0, Math.PI * 2); ctx.fill();
+    // (The palm's long dusk shadow is drawn by the shadow pass in
+    // look/long-shadows.js, before the grove itself.)
     // Trunk, leaning with the palm's own lean.
     ctx.strokeStyle = '#6e4a33';
     ctx.lineWidth = 4.4 * s;

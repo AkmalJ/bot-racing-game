@@ -6,6 +6,17 @@
 
 import { mainPath, pointAt, TRACK_HALF_WIDTH } from '../track/circuit-shape.js';
 
+/** The two gantry post feet, shared with the shadow pass. */
+export function gantryPosts() {
+  const start = pointAt(mainPath, 0);
+  const nx = -start.dy;
+  const ny = start.dx;
+  return [-1, 1].map((side) => ({
+    x: start.x + nx * side * (TRACK_HALF_WIDTH + 9),
+    y: start.y + ny * side * (TRACK_HALF_WIDTH + 9),
+  }));
+}
+
 export function drawGantry(ctx) {
   const start = pointAt(mainPath, 0);
   const nx = -start.dy;

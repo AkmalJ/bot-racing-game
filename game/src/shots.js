@@ -103,7 +103,7 @@ export function stageShot(n, race, smoke) {
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: 1150, cy: 450, scale: 2.0 },
+      cam: { mode: 'zoom', cx: 1150, cy: 450, scale: 2.0, squash: 0.88 },
       banner: { title: 'LAP 4/5 · EMBER HAIRPIN — DRIFTING ON 62% TYRES', sub: 'sector 3 of 3 · chasing MIRA for the podium · three serpent corners still to come this lap' },
       tags: [
         { x: player.x, y: player.y - 26, dx: -64, head: 'DRIFT · TYRES 62%', sub: 'wear +2.6%/s' },
@@ -145,7 +145,7 @@ export function stageShot(n, race, smoke) {
     return {
       screen: 'race',
       rail: true,
-      cam: { mode: 'zoom', cx: 990, cy: 405, scale: 1.45 },
+      cam: { mode: 'zoom', cx: 990, cy: 405, scale: 1.45, squash: 0.90 },
       banner: { title: 'ASHFALL OVER THE SPLIT — THREE CARS GAMBLE ON THE BRIDGE', sub: `grip −8% in the ash · the bridge still saves ${saving.toFixed(2)} s and ${BRIDGE_SAVES_METRES} m · the deck still burns tyres at +5.2%/s` },
       tags: [
         { x: player.x, y: player.y - 26, head: `BRIDGE −${saving.toFixed(2)} S`, sub: `${BRIDGE_SAVES_METRES} m shorter than the serpent` },

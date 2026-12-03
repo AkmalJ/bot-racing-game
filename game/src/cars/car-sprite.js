@@ -65,6 +65,14 @@ export function drawCar(ctx, car, isPlayer) {
   ctx.fillStyle = '#f7ead2';
   ctx.beginPath(); ctx.arc(11.5, 0, 5.6, 0, Math.PI * 2); ctx.fill();
   text(ctx, String(car.driverIndex + 1), 11.5, 3.6, `800 9.5px ${FONT_UI}`, INK, 'center');
+  // Dusk lamps: a warm glow pooling off the nose, twin headlights,
+  // and red tails — at this hour every car runs lit.
+  ctx.fillStyle = 'rgba(255,200,110,0.16)';
+  ctx.beginPath(); ctx.ellipse(19, 0, 7.5, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,220,150,0.95)';
+  for (const ly of [-6.2, 6.2]) { ctx.beginPath(); ctx.arc(16.6, ly, 1.7, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,64,44,0.9)';
+  for (const ly of [-6.2, 6.2]) { ctx.beginPath(); ctx.arc(-17.6, ly, 1.5, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
   if (isPlayer) {
     ctx.fillStyle = GOLD;

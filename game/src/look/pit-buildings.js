@@ -9,15 +9,20 @@ import { CREAM, FONT_UI } from './palette.js';
 
 const ROOFS = ['#ef476f', '#4cc9f0', '#ffd23f', '#06d6a0'];
 const CREWS = [3, 2, 4, 2]; // silhouettes per box
+/** The four boxes' footprints, shared with the shadow pass. */
+export const PIT_BOXES = ROOFS.map((_, i) => ({ x: 600 + i * 58, y: 522, w: 50, h: 26 }));
 
 export function drawPitBuildings(ctx, withText) {
   const y = 522;
   if (withText) text(ctx, 'PIT LANE · CREWS READY', 716, y - 12, `700 12px ${FONT_UI}`, CREAM, 'center');
   for (let i = 0; i < 4; i += 1) {
     const x = 600 + i * 58;
-    // Dusk shadow, body, open front.
+    // Dusk shadow, then the ground slab the box stands on — its
+    // south face, so the building sits IN the world, not on it.
     ctx.fillStyle = 'rgba(15,12,10,0.32)';
     ctx.fillRect(x + 4, y + 5, 50, 26);
+    ctx.fillStyle = '#241f2b';
+    ctx.fillRect(x - 2, y + 25, 54, 6);
     ctx.fillStyle = '#3a3540';
     ctx.fillRect(x, y, 50, 26);
     ctx.fillStyle = '#14111a';

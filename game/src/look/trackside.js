@@ -15,6 +15,21 @@ function at(frac, lat) {
   return { x: p.x + -p.dy * lat, y: p.y + p.dx * lat };
 }
 
+/** Where the shadow-casting furniture stands, shared with the shadow
+ *  pass in look/long-shadows.js (positions from the same path math). */
+export const TRACKSIDE_CASTERS = (() => {
+  const out = TRACK_HALF_WIDTH + 19;
+  return [
+    { kind: 'tyres', ...at(0.575, out + 1) },
+    { kind: 'tyres', ...at(0.128, -(out + 1)) },
+    { kind: 'tyres', ...at(0.676, out + 1) },
+    { kind: 'marshal', ...at(0.058, out + 3) },
+    { kind: 'marshal', ...at(0.532, -(out + 3)) },
+    { kind: 'marshal', x: 868, y: 524 },
+    { kind: 'flag', ...at(0.0, out - 3) },
+  ];
+})();
+
 /** A stack of three painted tyres, seen the way the grandstand is —
  *  as a little facade the dusk light catches. */
 function tyreStack(ctx, x, y) {

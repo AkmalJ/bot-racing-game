@@ -25,6 +25,7 @@ import { drawBoats } from './scene/boats.js';
 import { drawEmberCracks } from './look/ember-cracks.js';
 import { drawTrackside } from './look/trackside.js';
 import { drawCloudShadows } from './scene/cloud-shadows.js';
+import { drawLongShadows, drawCarShadows } from './look/long-shadows.js';
 import { drawExhaust } from './feel/exhaust-puffs.js';
 import { drawGantry } from './scene/gantry.js';
 import { drawEmbers } from './feel/ember-particles.js';
@@ -66,6 +67,7 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   drawKerbs(ctx);
   drawBridgeDeck(ctx, t);
   drawVolcanoPlume(ctx, t);
+  drawLongShadows(ctx);
   drawStartLine(ctx);
   drawGates(ctx, withLabels);
   drawGantry(ctx);
@@ -78,6 +80,7 @@ export function drawWorld(ctx, race, t, smoke, cam, withLabels) {
   if (withLabels) drawCornerLabels(ctx);
   drawParticles(ctx, smoke);
   const order = [...race.cars].sort((a, b) => a.y - b.y);
+  drawCarShadows(ctx, order);
   for (const car of order) {
     drawCar(ctx, car, car === race.player);
     if (car.exhaust) drawExhaust(ctx, car);

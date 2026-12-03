@@ -9,20 +9,25 @@ import { scatter, mulberry32 } from './rng.js';
 import { CREAM, FONT_UI } from './palette.js';
 
 const CROWD = scatter(7, 210, 0, 0, 1, 1);
+/** The stand's footprint, shared with the shadow pass. */
+export const GRANDSTAND = { x: 306, y: 642, w: 176, h: 44 };
 const COLOURS = ['#ffd23f', '#ef476f', '#4cc9f0', '#06d6a0', '#f7ead2', '#f77f00'];
 const FLAG_RND = mulberry32(31);
 
 export function drawGrandstand(ctx) {
-  const x = 306;
-  const y = 642;
-  const w = 176;
-  const h = 44;
+  const { x, y, w, h } = GRANDSTAND;
   // Long dusk shadow pooling south-east of the stand.
   ctx.fillStyle = 'rgba(15,12,10,0.32)';
   ctx.beginPath(); ctx.ellipse(x + w / 2 + 7, y + h + 4, w / 2, 9, 0, 0, Math.PI * 2); ctx.fill();
   // Tiered seating: three shade steps so the rows read as rows.
   ctx.fillStyle = '#7e2a30';
   ctx.fillRect(x, y, w, h);
+  // The stand's south plinth: a darker base face below the tiers,
+  // so the building has a foot in the world.
+  ctx.fillStyle = '#57191e';
+  ctx.fillRect(x - 3, y + h, w + 6, 6);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(x - 3, y + h, w + 6, 1.6);
   ctx.fillStyle = '#93343b';
   ctx.fillRect(x, y, w, h * 0.62);
   ctx.fillStyle = '#a83e44';
