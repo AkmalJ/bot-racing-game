@@ -9,8 +9,8 @@
 // Run it the way the grader does, or locally with an output override:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 import { buildSimSummaryText } from './tools/sim-summary.js';
@@ -26,7 +26,20 @@ cpSync(join(repoDir, 'game'), join(outDir, 'game'), { recursive: true });
 // race is simulated right here and its summary written over the
 // committed copy, so the numbers in the dossier are always the sim's
 // current truth (deterministic — same seed, same bytes, every run).
-writeFileSync(join(outDir, 'game/src/sim-summary.js'), buildSimSummaryText(7));
+//
+// cpSync preserves the source file modes, and in the grader the sealed
+// sources arrive read-only (files 0444 in 0555 dirs) — overwriting the
+// copied summary then throws EACCES for any non-root runner. Make the
+// copy writable before overwriting it; if it is somehow absent, make
+// its folder writable so the write can create it instead. (The output
+// directory itself is a mount point and is never removed.)
+const summaryPath = join(outDir, 'game/src/sim-summary.js');
+if (existsSync(summaryPath)) {
+  chmodSync(summaryPath, 0o644);
+} else {
+  chmodSync(dirname(summaryPath), 0o755);
+}
+writeFileSync(summaryPath, buildSimSummaryText(7));
 mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 if (existsSync(join(repoDir, 'screenshots'))) {
   cpSync(join(repoDir, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
