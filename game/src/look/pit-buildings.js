@@ -105,14 +105,35 @@ function strokeLat(ctx, lat, f0, f1) {
 export function drawPitLaneSurface(ctx) {
   const F0 = PIT_ENTRY_FRAC - 0.012;
   const F1 = PIT_EXIT_FRAC + 0.012;
-  // The full band polygon, built the way pit-lane.js builds it.
+  // v14.5 — THE ROAD FLOWS IN AND OUT. Through v14.4 the band
+  // (grey base and concrete alike) ended at F0/F1 in a straight
+  // cross-cut, so the pit road read as a slab that simply stops
+  // against the infield at both ends — the "patahan" in the road
+  // itself. The concrete now runs PAST both ends in merge
+  // tongues: the road-side edge stays on lat 20 (the track's own
+  // edge) for the whole span, while the infield edge sweeps down
+  // from lat 56 to lat 23 over 0.03 of frac at each end, so the
+  // surface narrows along the curve and lies against the track —
+  // the pit road visibly leaves the track at its entry and
+  // rejoins it at its exit, one continuous road. The painted
+  // lines follow the same sweep into the tongues.
+  const E = 0.03; // merge tongue length at each end, in frac
+  const sweep = (t) => t * t * (3 - 2 * t); // smoothstep
+  const prof = (base, tip) => (f) => (f < F0
+    ? tip + (base - tip) * sweep((f - (F0 - E)) / E)
+    : f > F1
+      ? tip + (base - tip) * sweep(((F1 + E) - f) / E)
+      : base);
+  const northLat = prof(56, 23);
   ctx.beginPath();
-  for (let i = 0; i <= 40; i += 1) {
-    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 56);
+  for (let i = 0; i <= 64; i += 1) {
+    const f = (F0 - E) + (F1 - F0 + 2 * E) * (i / 64);
+    const [x, y] = latPoint(f, 20);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
-  for (let i = 40; i >= 0; i -= 1) {
-    const [x, y] = latPoint(F0 + (F1 - F0) * (i / 40), 20);
+  for (let i = 64; i >= 0; i -= 1) {
+    const f = (F0 - E) + (F1 - F0 + 2 * E) * (i / 64);
+    const [x, y] = latPoint(f, northLat(f));
     ctx.lineTo(x, y);
   }
   ctx.closePath();
@@ -128,43 +149,73 @@ export function drawPitLaneSurface(ctx) {
     ctx.beginPath(); ctx.moveTo(sx, 557); ctx.lineTo(sx, 575); ctx.stroke();
   }
   // Solid white edge line along the lane's south edge, just north
-  // of the pit wall: the lane's own painted boundary.
+  // of the pit wall: the lane's own painted boundary — swept into
+  // the merge tongues (v14.5) so the line, like the road, never
+  // just stops.
+  const strokeProfile = (latFn, f0, f1) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i += 1) {
+      const f = f0 + (f1 - f0) * (i / 64);
+      const [x, y] = latPoint(f, latFn(f));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
   ctx.strokeStyle = 'rgba(252,248,238,0.95)';
   ctx.lineWidth = 2.6;
-  strokeLat(ctx, 22.5, F0, F1);
+  strokeProfile(prof(22.5, 21.4), F0 - E, F1 + E);
   // The dashed boundary line, repainted on the concrete in
-  // pit-lane.js's own style.
+  // pit-lane.js's own style, swept into the tongues with it.
   ctx.strokeStyle = 'rgba(247,234,210,0.85)';
   ctx.lineWidth = 2.4;
   ctx.setLineDash([14, 10]);
-  strokeLat(ctx, 21, F0, F1);
+  strokeProfile(prof(21, 20.7), F0 - E, F1 + E);
   ctx.setLineDash([]);
 }
 
-/** The pit wall along the lane's road-side edge (fracs 0.80–0.89,
- *  in front of the boxes): a low paper wall — dark cut edge, cream
- *  body, red blocks — sitting inside the lane band at lat ≈ 24,
- *  north of the dashed boundary line, never over the road. It
- *  stands on the pale concrete drawPitLaneSurface lays down. */
+/** The pit wall along the lane's road-side edge: a low paper
+ *  wall — dark cut edge, cream body, red blocks — sitting inside
+ *  the lane band at lat ≈ 24, north of the dashed boundary line,
+ *  never over the road. It stands on the concrete
+ *  drawPitLaneSurface lays down.
+ *
+ *  v14.5 — CONTINUOUS, ENTRY TO EXIT. Through v14.4 the wall ran
+ *  only across the middle of the lane (fracs 0.80–0.89, in front
+ *  of the boxes) and stopped dead at both ends while the concrete
+ *  ran on to the entry/exit blends — a visible break ("patahan")
+ *  at each end of the assembly. The wall now spans the SAME
+ *  stretch as the lane surface itself (PIT_ENTRY_FRAC−0.012 to
+ *  PIT_EXIT_FRAC+0.012), following the path curve the whole way,
+ *  and each layer tapers over the last ~0.024 of frac at both
+ *  ends — three steps down in line width — so the ends ramp into
+ *  the entry/exit curves at an angle instead of cutting off
+ *  square. The red blocks keep their dash phase across the taper
+ *  steps via lineDashOffset, so the block rhythm never restarts. */
 function drawPitWall(ctx) {
-  const F0 = 0.80;
-  const F1 = 0.89;
-  // The wall itself: dark under-piece, cream body, red blocks.
+  const F0 = PIT_ENTRY_FRAC - 0.012;
+  const F1 = PIT_EXIT_FRAC + 0.012;
+  const T = 0.024; // taper length at each end, in frac
+  const layer = (style, lw, lat, dash) => {
+    ctx.strokeStyle = style;
+    ctx.setLineDash(dash || []);
+    const seg = (f0, f1, w) => {
+      ctx.lineWidth = w;
+      if (dash) ctx.lineDashOffset = -((f0 - F0) * mainPath.length) % (dash[0] + dash[1]);
+      strokeLat(ctx, lat, f0, f1);
+    };
+    let f = F0;
+    for (const s of [0.22, 0.45, 0.72]) { const nf = f + T / 3; seg(f, nf, lw * s); f = nf; }
+    seg(f, F1 - T, lw);
+    f = F1 - T;
+    for (const s of [0.72, 0.45, 0.22]) { const nf = f + T / 3; seg(f, nf, lw * s); f = nf; }
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+  };
   ctx.lineCap = 'butt';
-  ctx.strokeStyle = '#3a3230';
-  ctx.lineWidth = 5.6;
-  strokeLat(ctx, 24, F0, F1);
-  ctx.strokeStyle = '#efe6d0';
-  ctx.lineWidth = 4.2;
-  strokeLat(ctx, 24, F0, F1);
-  ctx.strokeStyle = '#c23b31';
-  ctx.lineWidth = 4.2;
-  ctx.setLineDash([13, 13]);
-  strokeLat(ctx, 24, F0, F1);
-  ctx.setLineDash([]);
-  ctx.strokeStyle = 'rgba(255,252,240,0.55)';
-  ctx.lineWidth = 0.9;
-  strokeLat(ctx, 26.4, F0, F1);
+  layer('#3a3230', 5.6, 24);
+  layer('#efe6d0', 4.2, 24);
+  layer('#c23b31', 4.2, 24, [13, 13]);
+  layer('rgba(255,252,240,0.55)', 0.9, 26.4);
 }
 
 /** One crew figure: paper head + cap over a suit-coloured body.
