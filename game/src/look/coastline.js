@@ -64,6 +64,32 @@ export function drawCoastline(ctx) {
   foamArc(ctx, 1102, 108, 91, 50, -2.75, 0.45, 4242);
   shoreRock(ctx, 1188, 84, 8, 906);
   shoreRock(ctx, 1204, 104, 6, 907);
+  shoreRock(ctx, 1152, 142, 5, 908);
+  // — Beach dressing (v12): the bulge was the cover's plainest
+  // shape, so it gets what a beach gets — a striped paper umbrella
+  // on a stick (seeded tilt, sheet shadow first, per the grammar)
+  // and a teal towel scrap glued beside it, both on the dry upper
+  // reach, clear of the foam line.
+  ctx.fillStyle = 'rgba(30,19,10,0.25)';
+  ctx.beginPath(); ctx.ellipse(1067, 97, 17, 6, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(1062, 90);
+  ctx.rotate(0.1);
+  ctx.strokeStyle = '#6e4f2c';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -2); ctx.stroke();
+  for (let i = 0; i < 6; i += 1) {
+    const a0 = Math.PI + (i / 6) * Math.PI;
+    const a1 = Math.PI + ((i + 1) / 6) * Math.PI;
+    ctx.fillStyle = i % 2 ? '#f3e9d2' : '#c8452c';
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.arc(0, -2, 17, a0, a1);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  const towel = tornPoints([[1078, 116], [1100, 113], [1103, 126], [1081, 129]], 1.1, 2033, true);
+  fillSheet(ctx, (c) => tracePts(c, towel), '#2e7f86', { core: true, coreAlpha: 0.35 });
 
   // — The north-west rocky point: grey paper chunks standing on
   // the shore and out in the shallows.
